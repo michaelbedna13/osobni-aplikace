@@ -9,15 +9,20 @@
 // Žádné tajné klíče se nezadávají: SUPABASE_URL a SUPABASE_SERVICE_ROLE_KEY dává Supabase funkcím sám.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { calendarDays, dueReminders, hm, isDone, reminderMessage, type CalItem } from "./kalendar.ts";
 
 const TZ = "Europe/Prague";
 const APP_URL = "https://michaelbedna13.github.io/osobni-aplikace/";
 
-type Kind = "narozeniny" | "platby" | "nakup" | "meditace" | "vdecnost" | "patek13";
-type Prefs = Record<Kind, { on: boolean; hour: number }>;
+// denní upozornění (jednou za den ve zvolenou hodinu) a „pripominky“ = záznamy z kalendáře v čas, který mají nastavený
+type Kind = "narozeniny" | "platby" | "nakup" | "meditace" | "vdecnost" | "patek13" | "kalendar";
+type PrefKind = Kind | "pripominky";
+type Prefs = Record<PrefKind, { on: boolean; hour: number }>;
 
 // stejné výchozí hodiny jako v appce (src/lib/push.ts)
-const DEFAULT_HOURS: Record<Kind, number> = { narozeniny: 8, nakup: 16, platby: 18, patek13: 19, meditace: 20, vdecnost: 21 };
+const DEFAULT_HOURS: Record<PrefKind, number> = { kalendar: 7, narozeniny: 8, nakup: 16, platby: 18, patek13: 19, meditace: 20, vdecnost: 21, pripominky: 0 };
+// ranní přehled kalendáře je ve výchozím stavu vypnutý (záznamy mají vlastní upozornění)
+const DEFAULT_OFF: PrefKind[] = ["kalendar"];
 
 interface Message {
   title: string;
@@ -62,10 +67,12 @@ const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate
 
 function prague(at: Date) {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" })
+    new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
       .formatToParts(at).map((x) => [x.type, x.value]),
   );
-  return { day: cal(+p.year, +p.month, +p.day), hour: +p.hour };
+  const day = cal(+p.year, +p.month, +p.day);
+  // „nástěnné“ hodiny v Praze jako UTC čas (jen pro porovnávání s místními časy záznamů)
+  return { day, hour: +p.hour, wall: new Date(day.getTime() + (+p.hour * 60 + +p.minute) * 60_000) };
 }
 
 /** Další obnova předplatného od `today` (včetně); konec měsíce drží jako appka (src/modules/finance/data.ts). */
@@ -100,6 +107,8 @@ interface Ctx {
   userId: string;
   today: Date;
   tomorrow: Date;
+  /** Teď v Praze jako UTC čas. */
+  wall: Date;
 }
 
 async function birthdays({ userId, today, tomorrow }: Ctx): Promise<Message | null> {
@@ -177,13 +186,34 @@ async function gratitude({ userId, today }: Ctx): Promise<Message | null> {
   return { title: "🙏 Za co jsi dnes vděčný?", body: "Stačí jedna věta.", url: "/m/vdecnost" };
 }
 
+// ---------- kalendář ----------
+
+async function calendarItems(userId: string): Promise<CalItem[]> {
+  const { data } = await db.from("calendar_items").select("id, kind, title, note, date, time, end_time, repeat, remind, done_through").eq("user_id", userId);
+  return (data ?? []) as CalItem[];
+}
+
+/** Ranní přehled: co je dnes v kalendáři. */
+async function calendarDigest({ userId, today }: Ctx): Promise<Message | null> {
+  const items = await calendarItems(userId);
+  const list = items
+    .filter((i) => calendarDays(i, today, today).length && !isDone(i, today))
+    .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+  if (!list.length) return null;
+  return {
+    title: `📅 Dnes ${plural(list.length, ["tě čeká", "tě čekají", "tě čeká"])} ${list.length} ${plural(list.length, ["věc", "věci", "věcí"])}`,
+    body: list.slice(0, 6).map((i) => (i.time ? `${hm(i.time)} ${i.title}` : i.title)).join(", ") + (list.length > 6 ? "…" : ""),
+    url: "/m/kalendar",
+  };
+}
+
 function friday13({ tomorrow }: Ctx): Message | null {
   if (tomorrow.getUTCDay() !== 5 || tomorrow.getUTCDate() !== 13) return null;
   return { title: "1️⃣3️⃣ Zítra je pátek 13.", body: "Pro untrois šťastný den.", url: "/" };
 }
 
 const BUILDERS: Record<Kind, (ctx: Ctx) => Promise<Message | null> | Message | null> = {
-  narozeniny: birthdays, platby: payments, nakup: shopping, meditace: meditation, vdecnost: gratitude, patek13: friday13,
+  narozeniny: birthdays, platby: payments, nakup: shopping, meditace: meditation, vdecnost: gratitude, patek13: friday13, kalendar: calendarDigest,
 };
 
 // ---------- odeslání ----------
@@ -221,17 +251,17 @@ async function deliver(subs: Sub[], message: Message, tag: string): Promise<numb
 
 function normalizePrefs(raw: unknown): Prefs {
   const src = raw && typeof raw === "object" ? (raw as Record<string, { on?: unknown; hour?: unknown }>) : {};
-  return Object.fromEntries((Object.keys(DEFAULT_HOURS) as Kind[]).map((k) => {
+  return Object.fromEntries((Object.keys(DEFAULT_HOURS) as PrefKind[]).map((k) => {
     const p = src[k];
     return [k, {
-      on: typeof p?.on === "boolean" ? p.on : true,
+      on: typeof p?.on === "boolean" ? p.on : !DEFAULT_OFF.includes(k),
       hour: typeof p?.hour === "number" && p.hour >= 0 && p.hour <= 23 ? p.hour : DEFAULT_HOURS[k],
     }];
   })) as Prefs;
 }
 
 async function runCron(now = new Date()) {
-  const { day: today, hour } = prague(now);
+  const { day: today, hour, wall } = prague(now);
   const tomorrow = addDays(today, 1);
   const { data: subs, error } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth");
   if (error) throw error;
@@ -242,7 +272,7 @@ async function runCron(now = new Date()) {
   for (const [userId, devices] of byUser) {
     const { data: settings } = await db.from("user_settings").select("notification_prefs").eq("user_id", userId).maybeSingle();
     const prefs = normalizePrefs(settings?.notification_prefs);
-    const ctx: Ctx = { userId, today, tomorrow };
+    const ctx: Ctx = { userId, today, tomorrow, wall };
     // Pátek 13. patří k soukromému modulu untrois: jen účtům s app_metadata.untrois (viz src/lib/access.ts)
     const { data: account } = await db.auth.admin.getUserById(userId);
     const untrois = account?.user?.app_metadata?.untrois === true;
@@ -257,6 +287,14 @@ async function runCron(now = new Date()) {
       const { error: dup } = await db.from("notification_log").insert({ user_id: userId, kind, day: key(today) });
       if (dup) continue;
       sent += await deliver(devices, message, `${kind}-${key(today)}`);
+    }
+    // záznamy z kalendáře v čas, který mají nastavený; deník drží každý výskyt jen jednou
+    if (prefs.pripominky.on) {
+      for (const { item, day } of dueReminders(await calendarItems(userId), today, wall)) {
+        const { error: dup } = await db.from("notification_log").insert({ user_id: userId, kind: `kal:${item.id}`, day: key(day) });
+        if (dup) continue;
+        sent += await deliver(devices, reminderMessage(item, day, today), `kal-${item.id}-${key(day)}`);
+      }
     }
   }
   return sent;

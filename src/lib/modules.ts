@@ -2,7 +2,7 @@
 
 export type ModuleKey =
   | "piva" | "hlaskomat" | "trenink" | "meditace" | "lide" | "vdecnost"
-  | "odkazy" | "mista" | "filmy" | "wishlist" | "finance" | "cornhole" | "dech" | "untrois" | "skore" | "sachy" | "nakup";
+  | "odkazy" | "mista" | "filmy" | "wishlist" | "finance" | "cornhole" | "dech" | "untrois" | "skore" | "sachy" | "nakup" | "kalendar";
 
 export interface ModuleDef {
   key: ModuleKey;
@@ -28,6 +28,10 @@ export const MODULES: ModuleDef[] = [
   {
     key: "untrois", name: "untrois", color: "#CEF17B", deep: "#7BA33A", light: "#EEFBC9", phase: 1, ready: true, private: true, quickAction: "Zapsat nápad",
     plan: ["Nápady na brand", "Co všechno znamená číslo 13", "Odpočet do pátku 13."]
+  },
+  {
+    key: "kalendar", name: "Kalendář", color: "#FF7D6B", deep: "#C2453A", light: "#FFD3CC", phase: 1, ready: true, quickAction: "Přidat do kalendáře",
+    plan: ["Připomínky k odškrtnutí a události v čase", "Opakování a upozornění", "Narozeniny a platby na jednom místě", "Odběr do Kalendáře v iPhonu"]
   },
   {
     key: "nakup", name: "Nákup", color: "#38B7A0", deep: "#1E7466", light: "#B5EADF", phase: 1, ready: true, quickAction: "Přidat na nákup",

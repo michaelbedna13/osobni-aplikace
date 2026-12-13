@@ -27,6 +27,7 @@ import { computeWishStats, formatKc, useWishes } from "../modules/wishlist/data"
 import { usePlaces } from "../modules/mista/data";
 import { computeBreathStats, useBreathSessions } from "../modules/dech/data";
 import { daysUntil as daysTo13, nextFriday13, useUntroisNotes } from "../modules/untrois/data";
+import { buildAgenda, upcoming, useCalendar, whenLabel } from "../modules/kalendar/data";
 import { computeFinanceStats, daysUntil, debts, expenses, nextDue, nextRenewal, savings, subscriptions } from "../modules/finance/data";
 
 interface CardProps {
@@ -318,9 +319,26 @@ function NakupCard() {
   );
 }
 
+function KalendarCard() {
+  const { data: items = [] } = useCalendar();
+  const navigate = useNavigate();
+  const now = new Date();
+  const agenda = useMemo(() => buildAgenda(items, [], new Date(), 1), [items]);
+  const next = useMemo(() => upcoming(items, [], new Date(), 1, 30)[0], [items]);
+  const count = agenda.today.length + agenda.overdue.length;
+  return (
+    <Card
+      moduleKey="kalendar"
+      num={String(count)}
+      sub={`${plural(count, ["věc", "věci", "věcí"])} dnes${next ? `, další ${next.title} ${whenLabel(next, now)}` : ""}`}
+      quick={{ label: "Přidat do kalendáře", text: <Icon name="i-plus" size={20} />, run: () => navigate("/m/kalendar?nova=1") }}
+    />
+  );
+}
+
 const CARDS: Record<ModuleKey, () => ReactNode> = {
   piva: PivaCard, hlaskomat: HlaskomatCard, meditace: MeditaceCard, vdecnost: VdecnostCard, lide: LideCard, trenink: TreninkCard,
-  cornhole: CornholeCard, odkazy: OdkazyCard, filmy: FilmyCard, wishlist: WishlistCard, mista: MistaCard, finance: FinanceCard, dech: DechCard, untrois: UntroisCard, skore: SkoreCard, sachy: SachyCard, nakup: NakupCard,
+  cornhole: CornholeCard, odkazy: OdkazyCard, filmy: FilmyCard, wishlist: WishlistCard, mista: MistaCard, finance: FinanceCard, dech: DechCard, untrois: UntroisCard, skore: SkoreCard, sachy: SachyCard, nakup: NakupCard, kalendar: KalendarCard,
 };
 
 export function ShelfCard({ moduleKey }: { moduleKey: ModuleKey }) {

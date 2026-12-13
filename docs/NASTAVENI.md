@@ -63,6 +63,18 @@ vytvoří sama při prvním volání a drží je v tabulce `push_vapid` (čte ji
 Funguje od iOS 16.4 a jen v appce přidané na plochu. Co a v kolik se posílá, se nastavuje v Profilu
 (platí pro všechna zařízení, časy jsou v Europe/Prague).
 
+## 5b. Kalendář
+
+1. SQL Editor → spustit `supabase/migrations/20261213090000_kalendar.sql` (tabulka `calendar_items`, klíč odběru
+   `user_settings.calendar_token` a kontrola upozornění každých 5 minut místo každou hodinu).
+2. Edge Functions → nasadit znovu **untrois-push** (soubory `index.ts` a `kalendar.ts`) a novou **untrois-kalendar**
+   (`index.ts` a `ics.ts`), obě s vypnutým **Verify JWT** (iPhone a pg_cron volají bez přihlášení; odběr vydá jen
+   s platným tajným klíčem).
+3. V appce: Kalendář → dole **Odběr do Kalendáře v iPhonu** → Přidat do Kalendáře → Odebírat. V Profilu → Upozornění
+   jsou nové přepínače **Kalendář** (záznamy v čas, který mají nastavený) a **Ranní přehled** (ve výchozím stavu vypnutý).
+
+Testy funkcí (Deno): `deno test supabase/functions/untrois-push/kalendar_test.ts supabase/functions/untrois-kalendar/ics_test.ts`.
+
 ## 6. Další člověk (třeba bratr)
 
 Každý účet má svoje data, ostatní je nevidí (Row Level Security u všech tabulek).

@@ -28,7 +28,7 @@ src/
   styles/app.css      design tokeny a styly
 public/push-sw.js     příjem upozornění v service workeru (workbox.importScripts)
 supabase/migrations/  struktura databáze (SQL)
-supabase/functions/   untrois-push: posílá upozornění, každou hodinu ji volá pg_cron
+supabase/functions/   untrois-push: posílá upozornění (pg_cron každých 5 minut); untrois-kalendar: odběr kalendáře (.ics)
 .github/workflows/    kontrola, nasazení na Pages, migrace Supabase
 ```
 

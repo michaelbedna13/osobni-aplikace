@@ -1168,6 +1168,38 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 .nk-row.done b { color: var(--slate); text-decoration: line-through; text-decoration-thickness: 2px; }
 .nk-cats { display: flex; flex-wrap: wrap; gap: 8px; }
 
+/* ---------- Kalendář ---------- */
+.kal-sec { margin-top: 22px; }
+.kal-sec-title { font-size: 20px; color: var(--accent); margin-bottom: 8px; }
+.kal-overdue .kal-sec-title { color: var(--danger); }
+.kal-row { display: flex; align-items: stretch; }
+.kal-check, .kal-dot { flex: none; width: 52px; display: grid; place-items: center; padding: 0 0 0 12px; border: 0; background: none; }
+.kal-dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
+.kal-body { flex: 1; min-width: 0; padding-left: 4px; gap: 12px; }
+.kal-when { flex: none; width: 76px; font-family: var(--font-ui); font-size: 14px; line-height: 1.25; color: var(--slate); font-variant-numeric: tabular-nums; }
+.kal-row.done b, .kal-row.past b { color: var(--slate); }
+.kal-row.done b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.kal-row.done .nk-box { background: var(--accent); }
+.kal-overdue .kal-when { color: var(--danger); }
+.kal-done { margin-top: 10px; }
+.kal-feed-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 26px; color: var(--slate); }
+.kal-feed-btn { text-decoration: none; margin-top: 14px; }
+.kal-month-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px; }
+.kal-month-head h2 { font-size: 24px; }
+.kal-next .icon { transform: rotate(180deg); }
+.kal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 10px 6px; border-radius: var(--r); background: var(--paper); box-shadow: var(--card-shadow); }
+.kal-wd { padding-bottom: 6px; text-align: center; font-family: var(--font-ui); font-size: 14px; color: var(--slate); }
+.kal-day { min-height: 48px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 4px 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font-family: var(--font-ui); font-size: 16px; font-variant-numeric: tabular-nums; }
+.kal-day.other { color: var(--slate); }
+.kal-num { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; }
+.kal-day.today .kal-num { background: var(--accent); color: var(--on-accent); }
+.kal-day.sel { background: var(--surface-2); }
+.kal-dots { display: flex; gap: 3px; height: 6px; }
+.kal-dots i { width: 6px; height: 6px; border-radius: 50%; }
+.kal-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 10px; font-family: var(--font-ui); font-size: 16px; }
+.kal-kind-hint { margin: 8px 0 0; }
+.kal-quick { margin-top: 8px; }
+
 /* ---------- tvary: karty, zaoblení a měkké plochy (jednotně pro celou appku) ---------- */
 /* karty s obsahem: bílé, lehce průsvitné, bez obrysu */
 .list, .score, .quote-card, .link-card, .trophy, .tpl-item, .sc-row, .sh-player, .ch-team, .ch-slot, .ch-player,

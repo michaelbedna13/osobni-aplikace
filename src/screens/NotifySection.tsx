@@ -28,7 +28,7 @@ export function NotifySection() {
           <p>Upozornění jsou zakázaná. Povolíš je v Nastavení iPhonu → Oznámení → untrois.</p>
         ) : state === "off" ? (
           <>
-            <p>Připomenu narozeniny, platby, nákup, meditaci a vděčnost. Co a kdy, nastavíš tady.</p>
+            <p>Připomenu záznamy z kalendáře, narozeniny, platby, nákup, meditaci a vděčnost. Co a kdy, nastavíš tady.</p>
             <button className="btn dark wide" disabled={enable.isPending} onClick={() => enable.mutate()}>
               {enable.isPending ? "Zapínám…" : "Zapnout upozornění"}
             </button>
@@ -47,10 +47,12 @@ export function NotifySection() {
                         <small>{t.hint}</small>
                       </span>
                     </label>
-                    <select className="input notify-hour" aria-label={`${t.name}: kdy`} value={p.hour} disabled={!p.on}
-                      onChange={(e) => set(t.key, { hour: Number(e.target.value) })}>
-                      {HOURS.map((h) => <option key={h} value={h}>{h}:00</option>)}
-                    </select>
+                    {!t.anytime && (
+                      <select className="input notify-hour" aria-label={`${t.name}: kdy`} value={p.hour} disabled={!p.on}
+                        onChange={(e) => set(t.key, { hour: Number(e.target.value) })}>
+                        {HOURS.map((h) => <option key={h} value={h}>{h}:00</option>)}
+                      </select>
+                    )}
                   </li>
                 );
               })}

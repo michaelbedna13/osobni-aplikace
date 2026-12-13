@@ -7,6 +7,12 @@ describe("normalizePrefs", () => {
     expect(Object.keys(DEFAULT_PREFS)).toEqual(NOTIFY_TYPES.map((t) => t.key));
   });
 
+  it("kalendář chodí sám, ranní přehled je ve výchozím stavu vypnutý", () => {
+    expect(normalizePrefs({}).pripominky.on).toBe(true);
+    expect(normalizePrefs({}).kalendar).toEqual({ on: false, hour: 7 });
+    expect(normalizePrefs({ kalendar: { on: true, hour: 6 } }).kalendar).toEqual({ on: true, hour: 6 });
+  });
+
   it("drží uložené hodnoty a zahodí nesmysly", () => {
     const prefs = normalizePrefs({ meditace: { on: false, hour: 7 }, nakup: { on: "ano", hour: 25 }, cizi: { on: false } });
     expect(prefs.meditace).toEqual({ on: false, hour: 7 });

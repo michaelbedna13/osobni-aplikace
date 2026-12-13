@@ -135,6 +135,19 @@ const ICONS = {
     I(blob([[30, 18], [70, 18], [90, 40], [50, 88], [10, 40]], 1.2, 0.1)),
     C(blob([[12, 39], [88, 39], [88, 42.5], [12, 42.5]], 0.3, 0.1)), C(blob([[38, 42], [41.5, 42], [52, 82], [49, 84]], 0.3, 0.1)), C(blob([[33, 20], [37, 20], [40, 40], [36.5, 40]], 0.3, 0.1)), C(blob([[63, 20], [67, 20], [63.5, 40], [60, 40]], 0.3, 0.1)),
   ],
+  kalendar: () => {
+    const day = (x, y) => C(blob(rect(x, y, x + 13, y + 12, 3), 0.5, 0.35));
+    return [
+      I(blob(rect(12, 20, 88, 90, 10), 1.4, 0.35)),
+      // mezery kolem kroužků, pak kroužky
+      C(blob(rect(25.5, 9, 40.5, 33, 5), 0.6, 0.4)), C(blob(rect(59.5, 9, 74.5, 33, 5), 0.6, 0.4)),
+      I(blob(rect(29.5, 7, 36.5, 29, 3.5), 0.5, 0.4)), I(blob(rect(63.5, 7, 70.5, 29, 3.5), 0.5, 0.4)),
+      C(blob(rect(18, 39, 82, 43, 2), 0.5, 0.2)),
+      day(21, 51), day(43.5, 51), day(66, 51), day(21, 69), day(43.5, 69),
+      // zakroužkovaný den
+      C(blob(ell(72.5, 75, 9.5, 9.5, 12), 0.6, 0.6)), I(blob(ell(72.5, 75, 6.5, 6.5, 12), 0.5, 0.6)),
+    ];
+  },
   finance: () => [I(blob(ell(50, 50, 40, 40, 18, 0.015), 1.2, 0.55)), C(blob(ell(50, 50, 30, 30, 16), 0.8, 0.55)), I(blob(ell(50, 50, 26, 26, 16), 0.8, 0.55)), C(blob([[38, 34], [44, 30], [48, 33], [42, 38], [38, 46], [34, 44]], 0.4, 0.5))],
   // ---------- doplňky ----------
   star: () => [I(blob(star(50, 54, 44, 19), 1.4, 0.18))],
@@ -192,7 +205,7 @@ const lines = names.map((name) => {
   const layers = ICONS[name]();
   return `  ${/^[a-z]+$/.test(name) ? name : JSON.stringify(name)}: [${layers.map(([k, d]) => `["${k}", "${d}"]`).join(", ")}],`;
 });
-const moduleKeys = ["piva", "hlaskomat", "trenink", "meditace", "lide", "vdecnost", "odkazy", "mista", "filmy", "wishlist", "finance", "cornhole", "dech", "untrois", "skore", "sachy", "nakup"];
+const moduleKeys = ["piva", "hlaskomat", "trenink", "meditace", "lide", "vdecnost", "odkazy", "mista", "filmy", "wishlist", "finance", "cornhole", "dech", "untrois", "skore", "sachy", "nakup", "kalendar"];
 const extra = names.filter((n) => !moduleKeys.includes(n));
 const pieceLines = Object.keys(PIECES).map((k) => { seed = 500 + k.charCodeAt(0); return `  ${k}: [${PIECES[k]().map(([t, d]) => `["${t}", "${d}"]`).join(", ")}],`; });
 const ts = `// Ikony ve stylu vystřižených z papíru. Generuje scripts/draw-icons.mjs – needitovat ručně.

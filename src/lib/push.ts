@@ -8,7 +8,7 @@ import type { ModuleKey } from "./modules";
 // Odběr zařízení je v tabulce push_subscriptions, co a kdy posílat v user_settings.notification_prefs.
 // Posílá je funkce Supabase untrois-push (supabase/functions/untrois-push), kterou každou hodinu spustí pg_cron.
 
-export type NotifyKind = "narozeniny" | "platby" | "nakup" | "meditace" | "vdecnost" | "patek13";
+export type NotifyKind = "pripominky" | "kalendar" | "narozeniny" | "platby" | "nakup" | "meditace" | "vdecnost" | "patek13";
 
 export interface NotifyType {
   key: NotifyKind;
@@ -18,10 +18,16 @@ export interface NotifyType {
   hour: number;
   /** Patří k soukromému modulu: nabízí se jen účtu, který ho vidí. */
   module?: ModuleKey;
+  /** Chodí kdykoliv během dne (čas si nese každý záznam), hodina se nevolí. */
+  anytime?: boolean;
+  /** Ve výchozím stavu vypnuté. */
+  off?: boolean;
 }
 
-/** Druhy upozornění v pořadí podle denní doby. Výchozí hodiny drží i funkce untrois-push. */
+/** Druhy upozornění v pořadí podle denní doby (kalendář kdykoliv napřed). Výchozí hodiny drží i funkce untrois-push. */
 export const NOTIFY_TYPES: NotifyType[] = [
+  { key: "pripominky", name: "Kalendář", hint: "Připomínky a události v čas, který si u nich nastavíš", hour: 0, anytime: true },
+  { key: "kalendar", name: "Ranní přehled", hint: "Co tě dnes čeká v kalendáři", hour: 7, off: true },
   { key: "narozeniny", name: "Narozeniny a svátky", hint: "Kdo dnes a zítra slaví, s nápady na dárek", hour: 8 },
   { key: "nakup", name: "Nákup", hint: "Když je něco na nákupním seznamu", hour: 16 },
   { key: "platby", name: "Platby", hint: "Den předem, výdaje i předplatné", hour: 18 },
@@ -32,7 +38,7 @@ export const NOTIFY_TYPES: NotifyType[] = [
 
 export type NotifyPrefs = Record<NotifyKind, { on: boolean; hour: number }>;
 
-export const DEFAULT_PREFS = Object.fromEntries(NOTIFY_TYPES.map((t) => [t.key, { on: true, hour: t.hour }])) as NotifyPrefs;
+export const DEFAULT_PREFS = Object.fromEntries(NOTIFY_TYPES.map((t) => [t.key, { on: !t.off, hour: t.hour }])) as NotifyPrefs;
 
 export function normalizePrefs(raw: unknown): NotifyPrefs {
   const src = raw && typeof raw === "object" ? (raw as Record<string, { on?: unknown; hour?: unknown }>) : {};
@@ -40,7 +46,7 @@ export function normalizePrefs(raw: unknown): NotifyPrefs {
   for (const t of NOTIFY_TYPES) {
     const p = src[t.key];
     out[t.key] = {
-      on: typeof p?.on === "boolean" ? p.on : true,
+      on: typeof p?.on === "boolean" ? p.on : !t.off,
       hour: typeof p?.hour === "number" && Number.isInteger(p.hour) && p.hour >= 0 && p.hour <= 23 ? p.hour : t.hour,
     };
   }

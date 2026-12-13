@@ -49,6 +49,9 @@ Není to produktivní nástroj ani obecný tracker: je to osobní sbírka vlastn
   navigace do Apple Map, Mapy.com a Google).
   Nákup (nákupní seznam: položky se samy řadí podle oddělení v obchodě, množství z textu „2 mléka“, odškrtávání do košíku,
   návrhy toho, co kupuješ často, sdílení seznamu zprávou).
+  Kalendář (připomínky k odškrtnutí a události v čase, opakování denně až ročně, upozornění v nastavený čas
+  a volitelný ranní přehled; seznam Zmeškané / Dnes / Zítra / Tento týden / Později a měsíční přehled s tečkami;
+  k vlastním záznamům se přidávají narozeniny, svátky a platby; „Co tě čeká“ na Dnes; odběr do Kalendáře v iPhonu).
   Untrois (osobní brand, zamčený vlastním heslem podle čísla 13: nástěnka na brainstorming – fotky, odkazy s náhledem a poznámky; významy čísla 13 rozlišené na ověřitelné a výklad; odpočet do pátku 13.).
   Dech – dechová cvičení (krabicové, 4-7-8, rezonanční, fyziologický vzdech, prodloužený výdech, střídavé,
   Wim Hof s měřením zadržení dechu; animovaný průvodce s tóny, historie).

@@ -14,6 +14,8 @@ import { useLinks } from "../modules/odkazy/data";
 import { domainOf } from "../modules/odkazy/util";
 import { groupByCategory, useShopping, useUpdateItems, type ShoppingItem } from "../modules/nakup/data";
 import { Row as ShoppingRow } from "../modules/nakup/NakupScreen";
+import { upcoming, useCalendar } from "../modules/kalendar/data";
+import { EntryRow, useToggleEntry } from "../modules/kalendar/KalendarScreen";
 import { ShelfCard } from "./ShelfCard";
 import { DebtsToday, WeatherCard } from "./TodayWidgets";
 
@@ -34,6 +36,26 @@ function Gratitude() {
         )}
         <GratitudeForm todayCount={stats.today.length} />
       </div>
+    </section>
+  );
+}
+
+/** Co tě čeká: zmeškané připomínky a nejbližší záznamy z kalendáře (do dvou týdnů); odškrtnout jde rovnou tady. */
+function Upcoming() {
+  const { data: items = [] } = useCalendar();
+  const toggle = useToggleEntry();
+  const list = useMemo(() => upcoming(items, [], new Date(), 4, 14), [items]);
+  if (list.length === 0) return null;
+  const kal = MODULE_BY_KEY.kalendar;
+  return (
+    <section className="sec sec-tab" style={{ "--accent": kal.color, "--deep": kal.deep } as CSSProperties}>
+      <div className="sec-head">
+        <h2>Co tě čeká</h2>
+        <Link to="/m/kalendar" className="link">Kalendář</Link>
+      </div>
+      <ul className="list kal-list">
+        {list.map((e) => <EntryRow key={e.id} entry={e} onToggle={toggle} showDay />)}
+      </ul>
     </section>
   );
 }
@@ -144,6 +166,8 @@ export function Today() {
           {pinned.map((key) => <ShelfCard key={key} moduleKey={key} />)}
         </div>
       </section>
+
+      <Upcoming />
 
       <Shopping />
 

@@ -435,6 +435,20 @@ Textury generuje `node scripts/generate-textures.mjs` (film, zrno do tmavých pl
   odděleních v pořadí obchodu (nadpis oddělení v akcentu), řádek = čtverec k odškrtnutí, název, množství, tužka.
   Odškrtnuté jdou do „V košíku“ (přeškrtnuté, čtverec v akcentu), „Vyčistit košík“ je schová s možností Vrátit.
   Na Dnes je pod pásem modulů sekce Nákup (jen když je co koupit): nejvýš 8 položek k odškrtnutí a poslední 3 z košíku.
+- **Kalendář** (`src/modules/kalendar`, `.kal-*`): barva korálová `#FF7D6B`. Dva druhy záznamů: **připomínka**
+  (čtverec k odškrtnutí jako v Nákupu; neodškrtnutá z minulých dnů visí v „Zmeškané“ s datem v barvě `--danger`,
+  u opakované jen poslední výskyt) a **událost** (tečka v barvě zdroje). Řádek: vlevo odškrtnutí / tečka, sloupec
+  s časem („14:30–15:15“, „celý den“, mimo dnešek „čt 17. 12.“ nebo „za 25 min“), název, pod ním zdroj, „↻ týdně“
+  a první řádek poznámky. Seznam: Zmeškané, Dnes, Zítra, Tento týden, Později (opakovaný záznam jen jednou, prvních
+  12 a „Zobrazit dalších“), dole „Hotové za poslední měsíc“. Měsíc: mřížka Po–Ne v bílé kartě, dnešek kolečko
+  v akcentu, vybraný den podbarvený, až 3 tečky (vlastní korál, narozeniny barva Narozenin, svátky její světlý odstín,
+  platby žlutá Financí); pod mřížkou záznamy vybraného dne a „+ Přidat“. Narozeniny, svátky a platby jsou jen ke čtení
+  a vedou do svého modulu. Formulář: segment Připomínka / Událost s větou, co to je; Co; Kdy (datum + čipy Dnes,
+  Zítra, Za týden, u popisku den v týdnu); přepínač Celý den, jinak Čas (u události i Do); u celodenní události Do
+  pro víc dní; Opakovat a Upozornit vedle sebe; Poznámka. Výchozí upozornění: připomínka s časem v čas, událost
+  s časem hodinu předem, celodenní v ten den v 8:00. Na Dnes nad Nákupem sekce **Co tě čeká** (zmeškané a nejbližší
+  4 vlastní záznamy do 2 týdnů, odškrtnout jde rovnou tam). Dole odkaz „Odběr do Kalendáře v iPhonu“ (okno
+  s tlačítkem webcal, krokem pro ruční přidání a výměnou adresy).
 - **Zámek untrois** (`UntroisLock`, `.lock`): před otevřením modulu ikona zámku, „Nastav si heslo“ (poprvé, dvakrát)
   nebo „Zamčeno“, pole hesla a hlavní tlačítko. Ukládá se jen otisk PBKDF2 se solí (`user_settings.untrois_lock`,
   bez sloupce v prohlížeči); odemčení platí, dokud appka neodejde do pozadí.
