@@ -1182,7 +1182,8 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 .kal-row.done .nk-box { background: var(--accent); }
 .kal-overdue .kal-when { color: var(--danger); }
 .kal-done { margin-top: 10px; }
-.kal-feed-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 26px; color: var(--slate); }
+.kal-links { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 26px; }
+.kal-feed-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--slate); }
 .kal-feed-btn { text-decoration: none; margin-top: 14px; }
 .kal-month-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px; }
 .kal-month-head h2 { font-size: 24px; }

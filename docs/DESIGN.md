@@ -447,8 +447,14 @@ Textury generuje `node scripts/generate-textures.mjs` (film, zrno do tmavých pl
   Zítra, Za týden, u popisku den v týdnu); přepínač Celý den, jinak Čas (u události i Do); u celodenní události Do
   pro víc dní; Opakovat a Upozornit vedle sebe; Poznámka. Výchozí upozornění: připomínka s časem v čas, událost
   s časem hodinu předem, celodenní v ten den v 8:00. Na Dnes nad Nákupem sekce **Co tě čeká** (zmeškané a nejbližší
-  4 vlastní záznamy do 2 týdnů, odškrtnout jde rovnou tam). Dole odkaz „Odběr do Kalendáře v iPhonu“ (okno
-  s tlačítkem webcal, krokem pro ruční přidání a výměnou adresy).
+  4 vlastní záznamy do 2 týdnů, odškrtnout jde rovnou tam). Dole odkazy „Widget na plochu“ (okno s postupem
+  pro Scriptable a tlačítkem Zkopírovat widget) a „Odběr do Kalendáře v iPhonu“ (okno s tlačítkem webcal, krokem pro
+  ruční přidání a výměnou adresy).
+- **Widget Kalendáře** (`widgets/scriptable`, Scriptable): noir podklad `#1C1B19`, krémové písmo, korálové datum
+  nahoře, systémové zaoblené písmo. Malý: nejbližší věc velce (čas 22, název 15 na 2 řádky) a pod ní „Pak …“.
+  Střední a velký: řádky po dnech (Zmeškané korálově, Dnes, Zítra, „st 16. 12.“) s barevnou značkou zdroje
+  (vlastní korál, narozeniny růžová, svátek světle korálová, platby žlutá), časem a názvem. Bez sítě ukáže poslední
+  data a „offline“.
 - **Zámek untrois** (`UntroisLock`, `.lock`): před otevřením modulu ikona zámku, „Nastav si heslo“ (poprvé, dvakrát)
   nebo „Zamčeno“, pole hesla a hlavní tlačítko. Ukládá se jen otisk PBKDF2 se solí (`user_settings.untrois_lock`,
   bez sloupce v prohlížeči); odemčení platí, dokud appka neodejde do pozadí.

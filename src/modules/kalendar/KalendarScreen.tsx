@@ -18,6 +18,7 @@ import {
   REMIND_TIMED, REPEAT_NAMES, repeatShort, timeLabel, toggleDone, upcoming, useAddCalItem, useCalendar, useCalendarFeed, useDeleteCalItem,
   useUpdateCalItem, whenLabel, type CalItem, type Entry, type ItemKind, type Repeat,
 } from "./data";
+import { widgetSource } from "./widget";
 
 const MODULE = MODULE_BY_KEY.kalendar;
 const VECI: [string, string, string] = ["věc", "věci", "věcí"];
@@ -56,6 +57,7 @@ export function KalendarScreen() {
   const [showDone, setShowDone] = useState(false);
   const [showLater, setShowLater] = useState(false);
   const [feedOpen, setFeedOpen] = useState(false);
+  const [widgetOpen, setWidgetOpen] = useState(false);
   const toggle = useToggleEntry();
   const toast = useToast();
 
@@ -147,9 +149,14 @@ export function KalendarScreen() {
       {tab === "mesic" && <MonthView items={items} onToggle={toggle} onOpen={open} onAdd={addOn} />}
 
       {!isDemo && (
-        <button className="link kal-feed-link" onClick={() => setFeedOpen(true)}>
-          <Icon name="kalendar" size={18} /> Odběr do Kalendáře v iPhonu
-        </button>
+        <div className="kal-links">
+          <button className="link kal-feed-link" onClick={() => setWidgetOpen(true)}>
+            <Icon name="i-grid" size={18} /> Widget na plochu
+          </button>
+          <button className="link kal-feed-link" onClick={() => setFeedOpen(true)}>
+            <Icon name="kalendar" size={18} /> Odběr do Kalendáře v iPhonu
+          </button>
+        </div>
       )}
 
       {editing && (
@@ -161,6 +168,7 @@ export function KalendarScreen() {
         />
       )}
       {feedOpen && <FeedSheet onClose={() => setFeedOpen(false)} />}
+      {widgetOpen && <WidgetSheet onClose={() => setWidgetOpen(false)} />}
       {toast.element}
     </div>
   );
@@ -413,6 +421,40 @@ function ItemSheet({ item, day, onClose, onAdded }: { item: CalItem | null; day:
           onClose();
         }}>Smazat</button>
       )}
+    </Sheet>
+  );
+}
+
+/** Widget na plochu přes aplikaci Scriptable (PWA vlastní widget mít nemůže). */
+function WidgetSheet({ onClose }: { onClose: () => void }) {
+  const { https, error, loading } = useCalendarFeed();
+  const toast = useToast();
+  const copy = async () => {
+    if (!https) return;
+    const app = `${location.origin}${import.meta.env.BASE_URL}`;
+    try {
+      await navigator.clipboard.writeText(widgetSource(https, app));
+      haptic();
+      toast.show("Widget je zkopírovaný, vlož ho do Scriptable");
+    } catch {
+      toast.show("Kopírování se nepovedlo, zkus to znovu");
+    }
+  };
+  return (
+    <Sheet title="Widget na plochu" onClose={onClose}>
+      <p>Nejbližší věci z Kalendáře přímo na ploše, i s narozeninami a platbami. Widget kreslí zdarma aplikace Scriptable, data bere z appky a obnovuje se sám.</p>
+      {loading && <p className="muted">Připravuju widget…</p>}
+      {error && <p className="error">Widget se nepodařilo připravit. Zkus to za chvíli znovu.</p>}
+      <ol className="steps">
+        <li>Stáhni si zdarma <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noreferrer">Scriptable</a> z App Store.</li>
+        <li>Ťukni na <b>Zkopírovat widget</b>.</li>
+        <li>Ve Scriptable ťukni na <b>+</b>, podrž prst v prázdném okně a dej <b>Vložit</b>. Nahoře skript přejmenuj na <b>untrois</b> a ťukni na <b>Hotovo</b>.</li>
+        <li>Na ploše podrž prst → <b>Upravit</b> → <b>Přidat widget</b> → <b>Scriptable</b>, vyber velikost a přidej.</li>
+        <li>Podrž prst na novém widgetu → <b>Upravit widget</b> → u <b>Script</b> vyber <b>untrois</b>.</li>
+      </ol>
+      <button className="btn-hero kal-feed-btn" disabled={!https} onClick={() => void copy()}><Icon name="i-copy" size={22} /> Zkopírovat widget</button>
+      <p className="small muted">Ťuknutí na widget otevře Kalendář v Safari, tam se jednou přihlas. Skript obsahuje tvou soukromou adresu, nikomu ho neposílej. Když adresu v Odběru vyměníš, zkopíruj widget znovu.</p>
+      {toast.element}
     </Sheet>
   );
 }

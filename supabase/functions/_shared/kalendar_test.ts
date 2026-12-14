@@ -1,5 +1,5 @@
-// deno test supabase/functions/untrois-push/kalendar_test.ts
-import { calendarDays, dueReminders, reminderMessage, type CalItem } from "./kalendar.ts";
+// deno test supabase/functions/_shared/kalendar_test.ts
+import { agenda, calendarDays, dueReminders, pragueNow, reminderMessage, type CalItem } from "./kalendar.ts";
 
 const eq = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`čekal jsem ${JSON.stringify(b)}, je ${JSON.stringify(a)}`);
@@ -46,4 +46,33 @@ Deno.test("text upozornění", () => {
   });
   eq(reminderMessage(item({ kind: "pripominka", title: "Vrátit knihu" }), day("2026-12-15"), today).body, "Zítra");
   eq(reminderMessage(item({}), day("2026-12-18"), today).body, "Pátek 18. 12.");
+});
+
+Deno.test("pražský čas: letní i zimní posun", () => {
+  const z = pragueNow(new Date("2026-12-14T22:30:00Z"));
+  eq([z.today.toISOString().slice(0, 10), z.wall.toISOString().slice(11, 16)], ["2026-12-14", "23:30"]);
+  const l = pragueNow(new Date("2026-07-01T22:30:00Z"));
+  eq([l.today.toISOString().slice(0, 10), l.wall.toISOString().slice(11, 16)], ["2026-07-02", "00:30"]);
+});
+
+Deno.test("přehled pro widget: zmeškané nahoře, proběhlé pryč, narozeniny a platby", () => {
+  const list = agenda({
+    items: [
+      item({ id: "a", kind: "pripominka", title: "Zaplatit", date: "2026-12-10", time: "09:00" }),
+      item({ id: "b", title: "Zubař", time: "08:00" }),
+      item({ id: "c", title: "Kino", time: "19:00" }),
+      item({ id: "d", kind: "pripominka", title: "Hotovo", date: "2026-12-12", done_through: "2026-12-12" }),
+      item({ id: "e", title: "Hory", date: "2026-12-13", end_date: "2026-12-15" }),
+      item({ id: "f", kind: "pripominka", title: "Koš", date: "2026-12-07", repeat: "tyden" }),
+    ],
+    people: [{ id: "p", name: "Jana", birth_day: 16, birth_month: 12, birth_year: 1990, nameday: "12-18" }],
+    expenses: [{ id: "x", name: "Nájem", amount: 12000, period: "mesic", due_day: 15, active: true }],
+    subscriptions: [{ id: "s", name: "Hudba", price: 169, period: "mesic", next_date: "2027-01-02", active: false }],
+  }, day("2026-12-14"), wall("2026-12-14T10:00"));
+  eq(list.filter((e) => e.overdue).map((e) => `${e.title} ${e.date}`), ["Koš 2026-12-07", "Zaplatit 2026-12-10"]);
+  eq(list.filter((e) => e.date <= "2026-12-16" && !e.overdue).map((e) => e.title), ["Hory", "Koš", "Kino", "Nájem", "Jana (36)"]);
+  eq(list.find((e) => e.title === "Hory")?.end_date, "2026-12-15");
+  eq(list.find((e) => e.kind === "platba")?.sub, "Platba 12\u00a0000 Kč");
+  eq(list.some((e) => e.title === "Zubař" || e.title === "Hotovo" || e.title === "Hudba"), false);
+  eq(list.find((e) => e.kind === "svatek")?.date, "2026-12-18");
 });

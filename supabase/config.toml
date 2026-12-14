@@ -4,3 +4,7 @@ project_id = "osobni-aplikace"
 # Upozornění: volá ji pg_cron bez přihlášení (viz migrace upozorneni)
 [functions.untrois-push]
 verify_jwt = false
+
+# Odběr kalendáře a widget: iPhone posílá jen adresu s tajným klíčem, bez přihlášení
+[functions.untrois-kalendar]
+verify_jwt = false

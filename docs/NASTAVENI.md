@@ -67,13 +67,20 @@ Funguje od iOS 16.4 a jen v appce přidané na plochu. Co a v kolik se posílá,
 
 1. SQL Editor → spustit `supabase/migrations/20261213090000_kalendar.sql` (tabulka `calendar_items`, klíč odběru
    `user_settings.calendar_token` a kontrola upozornění každých 5 minut místo každou hodinu).
-2. Edge Functions → nasadit znovu **untrois-push** (soubory `index.ts` a `kalendar.ts`) a novou **untrois-kalendar**
-   (`index.ts` a `ics.ts`), obě s vypnutým **Verify JWT** (iPhone a pg_cron volají bez přihlášení; odběr vydá jen
-   s platným tajným klíčem).
+2. Edge Functions → nasadit znovu **untrois-push** a novou **untrois-kalendar**, obě s vypnutým **Verify JWT**
+   (iPhone a pg_cron volají bez přihlášení; odběr vydá jen s platným tajným klíčem). Obě sdílejí
+   `supabase/functions/_shared/kalendar.ts`, takže se nasazují s ním: `supabase functions deploy untrois-push
+   untrois-kalendar --no-verify-jwt` (CLI ho přibalí samo; ve webovém editoru přidej soubor `_shared/kalendar.ts`).
 3. V appce: Kalendář → dole **Odběr do Kalendáře v iPhonu** → Přidat do Kalendáře → Odebírat. V Profilu → Upozornění
    jsou nové přepínače **Kalendář** (záznamy v čas, který mají nastavený) a **Ranní přehled** (ve výchozím stavu vypnutý).
 
-Testy funkcí (Deno): `deno test supabase/functions/untrois-push/kalendar_test.ts supabase/functions/untrois-kalendar/ics_test.ts`.
+4. Widget na plochu: Kalendář → dole **Widget na plochu** → v okně postup. Widget kreslí zdarma aplikace
+   Scriptable, skript je `widgets/scriptable/untrois-kalendar.js` (bez adresy; appka ji do zkopírovaného skriptu
+   doplní až v telefonu). Data bere z `untrois-kalendar?t=<klíč>&f=json`, obnovuje se zhruba po 15 minutách a umí
+   malou, střední i velkou velikost a widgety na zamčené obrazovce. Po výměně adresy odběru je potřeba widget
+   zkopírovat znovu.
+
+Testy funkcí (Deno): `deno test supabase/functions/_shared/kalendar_test.ts supabase/functions/untrois-kalendar/ics_test.ts`.
 
 ## 6. Další člověk (třeba bratr)
 

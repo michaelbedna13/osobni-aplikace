@@ -9,7 +9,7 @@
 // Žádné tajné klíče se nezadávají: SUPABASE_URL a SUPABASE_SERVICE_ROLE_KEY dává Supabase funkcím sám.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
-import { calendarDays, dueReminders, hm, isDone, reminderMessage, type CalItem } from "./kalendar.ts";
+import { calendarDays, dueReminders, hm, isDone, reminderMessage, type CalItem } from "../_shared/kalendar.ts";
 
 const TZ = "Europe/Prague";
 const APP_URL = "https://michaelbedna13.github.io/osobni-aplikace/";
