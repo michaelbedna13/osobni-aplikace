@@ -9,9 +9,12 @@ describe("widget pro Scriptable", () => {
     expect(src).not.toContain("__UNTROIS");
   });
 
-  it("je to platný JavaScript (Scriptable ho spouští s await na nejvyšší úrovni)", () => {
-    const src = widgetSource("https://x/f?t=1", "https://a/");
+  it("zavaděč i vzhled jsou platný JavaScript (Scriptable je spouští s await na nejvyšší úrovni)", async () => {
     const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor;
-    expect(() => new AsyncFunction(src)).not.toThrow();
+    expect(() => new AsyncFunction(widgetSource("https://x/f?t=1", "https://a/"))).not.toThrow();
+    const { default: look } = await import("../../../widgets/scriptable/untrois-kalendar.js?raw");
+    expect(look).toContain("module.exports");
+    expect(look).not.toContain("__UNTROIS");
+    expect(() => new AsyncFunction(look)).not.toThrow();
   });
 });

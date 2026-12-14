@@ -75,8 +75,10 @@ Funguje od iOS 16.4 a jen v appce přidané na plochu. Co a v kolik se posílá,
    jsou nové přepínače **Kalendář** (záznamy v čas, který mají nastavený) a **Ranní přehled** (ve výchozím stavu vypnutý).
 
 4. Widget na plochu: Kalendář → dole **Widget na plochu** → v okně postup. Widget kreslí zdarma aplikace
-   Scriptable, skript je `widgets/scriptable/untrois-kalendar.js` (bez adresy; appka ji do zkopírovaného skriptu
-   doplní až v telefonu). Data bere z `untrois-kalendar?t=<klíč>&f=json` (vlastní záznamy na 30 dní), obnovuje se zhruba po
+   Scriptable. Do telefonu se kopíruje jen zavaděč `widgets/scriptable/loader.js` (appka do něj doplní soukromou
+   adresu až v telefonu); vzhled `widgets/scriptable/untrois-kalendar.js` vystavuje build na
+   `<appka>/widgets/untrois-kalendar.js` a zavaděč si ho při každém obnovení stáhne, takže úpravy vzhledu se
+   na plochu dostanou bez nového kopírování. Data bere z `untrois-kalendar?t=<klíč>&f=json` (vlastní záznamy na 30 dní), obnovuje se zhruba po
    15 minutách a umí malou, střední i velkou velikost a widgety na zamčené obrazovce. Po výměně adresy odběru je potřeba widget
    zkopírovat znovu.
 

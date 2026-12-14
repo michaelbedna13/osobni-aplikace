@@ -448,12 +448,12 @@ function WidgetSheet({ onClose }: { onClose: () => void }) {
       <ol className="steps">
         <li>Stáhni si zdarma <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noreferrer">Scriptable</a> z App Store.</li>
         <li>Ťukni na <b>Zkopírovat widget</b>.</li>
-        <li>Ve Scriptable ťukni na <b>+</b>, podrž prst v prázdném okně a dej <b>Vložit</b>. Nahoře skript přejmenuj na <b>untrois</b> a ťukni na <b>Hotovo</b>.</li>
+        <li>Ve Scriptable ťukni na <b>+</b>, podrž prst v prázdném okně a dej <b>Vložit</b>. Nahoře skript přejmenuj na <b>untrois</b> a ťukni na <b>Hotovo</b>. (Máš-li už skript untrois, jen v něm nahraď celý obsah.)</li>
         <li>Na ploše podrž prst → <b>Upravit</b> → <b>Přidat widget</b> → <b>Scriptable</b>, vyber velikost a přidej.</li>
         <li>Podrž prst na novém widgetu → <b>Upravit widget</b> → u <b>Script</b> vyber <b>untrois</b>.</li>
       </ol>
       <button className="btn-hero kal-feed-btn" disabled={!https} onClick={() => void copy()}><Icon name="i-copy" size={22} /> Zkopírovat widget</button>
-      <p className="small muted">Ťuknutí na widget otevře Kalendář v Safari, tam se jednou přihlas. Skript obsahuje tvou soukromou adresu, nikomu ho neposílej. Když adresu v Odběru vyměníš, zkopíruj widget znovu.</p>
+      <p className="small muted">Vzhled si widget stahuje z appky sám, nové verze se na ploše objeví bez kopírování (ve Scriptable k tomu přibude soubor untrois-kalendar-vzhled, ten nevybírej). Ťuknutí na widget otevře Kalendář v Safari, tam se jednou přihlas. Skript obsahuje tvou soukromou adresu, nikomu ho neposílej. Když adresu v Odběru vyměníš, zkopíruj widget znovu.</p>
       {toast.element}
     </Sheet>
   );

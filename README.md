@@ -29,7 +29,7 @@ src/
 public/push-sw.js     příjem upozornění v service workeru (workbox.importScripts)
 supabase/migrations/  struktura databáze (SQL)
 supabase/functions/   untrois-push: posílá upozornění (pg_cron každých 5 minut); untrois-kalendar: odběr kalendáře (.ics) a data pro widget
-widgets/scriptable/   widget Kalendáře na plochu (Scriptable), appka ho kopíruje i se soukromou adresou
+widgets/scriptable/   widget Kalendáře na plochu (Scriptable): zavaděč, který appka kopíruje se soukromou adresou, a vzhled, který si stahuje
 .github/workflows/    kontrola, nasazení na Pages, migrace Supabase
 ```
 

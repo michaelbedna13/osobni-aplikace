@@ -1,4 +1,5 @@
-import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -7,11 +8,20 @@ import { VitePWA } from "vite-plugin-pwa";
 const base = process.env.VITE_BASE ?? "/osobni-aplikace/";
 const version = `${process.env.npm_package_version ?? "0"}${process.env.GITHUB_SHA ? `+${process.env.GITHUB_SHA.slice(0, 7)}` : ""}`;
 
+// Vzhled widgetu Kalendáře pro Scriptable: zavaděč v telefonu si ho stahuje z <appka>/widgets/untrois-kalendar.js.
+const widgetLook = (): Plugin => ({
+  name: "untrois-widget",
+  generateBundle() {
+    this.emitFile({ type: "asset", fileName: "widgets/untrois-kalendar.js", source: readFileSync("widgets/scriptable/untrois-kalendar.js", "utf8") });
+  },
+});
+
 export default defineConfig({
   base,
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
+    widgetLook(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon.svg", "apple-touch-icon.png"],
@@ -35,7 +45,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         // Písma pro azbuku a další abecedy se stáhnou jen v případě potřeby.
-        globIgnores: ["**/*cyrillic*", "**/*greek*", "**/*vietnamese*", "push-sw.js"],
+        globIgnores: ["**/*cyrillic*", "**/*greek*", "**/*vietnamese*", "push-sw.js", "widgets/**"],
         // příjem upozornění a ťuknutí na ně (public/push-sw.js)
         importScripts: ["push-sw.js"],
       },

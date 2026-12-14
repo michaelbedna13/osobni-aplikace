@@ -1,11 +1,12 @@
-// untrois · Kalendář – widget na plochu iPhonu (aplikace Scriptable).
+// untrois · Kalendář – vzhled widgetu na plochu iPhonu (aplikace Scriptable).
 //
-// Nekopíruj tenhle soubor ručně: appka (Kalendář → Widget na plochu) ho zkopíruje
-// i s tvou soukromou adresou (FEED níž). Kdo adresu zná, vidí tvůj kalendář.
+// Tohle je modul: appka ho vystavuje na <appka>/widgets/untrois-kalendar.js a zavaděč ve Scriptable
+// (loader.js, zkopírovaný z appky i se soukromou adresou) si ho při každém obnovení stáhne a spustí.
+// Úpravy vzhledu se tak na plochu dostanou samy. Adresa sem nepatří, přijde jako parametr.
 // Data dává funkce untrois-kalendar (?f=json), poslední odpověď se ukládá pro chvíle bez signálu.
 
-const FEED = "__UNTROIS_FEED__";
-const APP = "__UNTROIS_APP__";
+let FEED = "";
+let APP = "";
 
 const C = {
   bg: new Color("#1C1B19"),
@@ -32,7 +33,7 @@ const cachePath = fm.joinPath(fm.documentsDirectory(), "untrois-kalendar.json");
 // ---------- data ----------
 
 async function load() {
-  if (FEED.startsWith("__")) return { error: "Skript zkopíruj z appky: Kalendář → Widget na plochu." };
+  if (!FEED || FEED.startsWith("__")) return { error: "Skript zkopíruj z appky: Kalendář → Widget na plochu." };
   try {
     const req = new Request(FEED);
     req.timeoutInterval = 10;
@@ -312,7 +313,7 @@ async function build() {
   }
   w.backgroundColor = C.bg;
   w.setPadding(16, 16, 14, 16);
-  w.url = APP.startsWith("__") ? null : link(null);
+  w.url = !APP || APP.startsWith("__") ? null : link(null);
   if (res.error) { message(w, now, res.error); return w; }
   if (family === "small") small(w, entries, now, res.stale);
   else if (family === "medium") medium(w, entries, now, res.stale);
@@ -320,7 +321,8 @@ async function build() {
   return w;
 }
 
-const widget = await build();
-if (config.runsInWidget) Script.setWidget(widget);
-else await widget.presentLarge();
-Script.complete();
+module.exports = async (feed, app) => {
+  FEED = feed;
+  APP = app;
+  return build();
+};
