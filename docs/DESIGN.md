@@ -450,11 +450,13 @@ Textury generuje `node scripts/generate-textures.mjs` (film, zrno do tmavých pl
   4 vlastní záznamy do 2 týdnů, odškrtnout jde rovnou tam). Dole odkazy „Widget na plochu“ (okno s postupem
   pro Scriptable a tlačítkem Zkopírovat widget) a „Odběr do Kalendáře v iPhonu“ (okno s tlačítkem webcal, krokem pro
   ruční přidání a výměnou adresy).
-- **Widget Kalendáře** (`widgets/scriptable`, Scriptable): noir podklad `#1C1B19`, krémové písmo, korálové datum
-  nahoře, systémové zaoblené písmo. Malý: nejbližší věc velce (čas 22, název 15 na 2 řádky) a pod ní „Pak …“.
-  Střední a velký: řádky po dnech (Zmeškané korálově, Dnes, Zítra, „st 16. 12.“) s barevnou značkou zdroje
-  (vlastní korál, narozeniny růžová, svátek světle korálová, platby žlutá), časem a názvem. Bez sítě ukáže poslední
-  data a „offline“.
+- **Widget Kalendáře** (`widgets/scriptable`, Scriptable): noir podklad `#1C1B19`, krémové písmo, korál pro dnešek
+  a zmeškané, systémové zaoblené písmo. Na plochu jdou hlavně vlastní plány (na 30 dní), narozeniny na týden, svátky
+  a platby jen dnes a zítra; opakovaná věc v řádcích jen jednou. Řádek: barevná značka zdroje (vlastní korál,
+  narozeniny růžová, svátek světle korálová, platby žlutá), název 15 a pod ním „dnes · 18:30“ / „ne 27. 12.“.
+  Malý: den, nejbližší vlastní věc nebo narozeniny velce (18), „a N dalších“. Střední: vlevo velké datum (40) a kolik
+  je dnes, vpravo 3 řádky. Velký: „pondělí 14. prosince“, týden se 7 dny a tečkami za každou věc, 5 řádků. Bez sítě
+  poslední data a „offline“.
 - **Zámek untrois** (`UntroisLock`, `.lock`): před otevřením modulu ikona zámku, „Nastav si heslo“ (poprvé, dvakrát)
   nebo „Zamčeno“, pole hesla a hlavní tlačítko. Ukládá se jen otisk PBKDF2 se solí (`user_settings.untrois_lock`,
   bez sloupce v prohlížeči); odemčení platí, dokud appka neodejde do pozadí.

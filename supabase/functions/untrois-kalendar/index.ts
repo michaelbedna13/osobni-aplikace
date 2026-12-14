@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     for (const r of [items, people, expenses, subscriptions]) if (r.error) throw r.error;
     if (params.get("f") === "json") {
       const { today, wall } = pragueNow();
-      const entries = agenda({ items: items.data ?? [], people: people.data ?? [], expenses: expenses.data ?? [], subscriptions: subscriptions.data ?? [] }, today, wall);
+      const entries = agenda({ items: items.data ?? [], people: people.data ?? [], expenses: expenses.data ?? [], subscriptions: subscriptions.data ?? [] }, today, wall, 30);
       return new Response(JSON.stringify({ today: today.toISOString().slice(0, 10), now: wall.toISOString().slice(11, 16), entries }), {
         headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=60" },
       });

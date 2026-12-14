@@ -22,6 +22,7 @@ const KIND = {
   platba: new Color("#FEE761"),
 };
 const DAYS = ["ne", "po", "út", "st", "čt", "pá", "so"];
+const WEEKDAYS = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
 const MONTHS = ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"];
 
 const family = config.widgetFamily || "medium";
@@ -83,6 +84,26 @@ function dayLabel(k, now) {
   return `${DAYS[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.`;
 }
 
+const addDays = (d, n) => { const x = new Date(d); x.setDate(d.getDate() + n); return x; };
+const within = (e, now, n) => e.date <= dayKey(addDays(now, n));
+
+/** Na plochu patří hlavně tvoje plány: vlastní záznamy vždy, narozeniny na týden, svátky a platby jen dnes a zítra. */
+function important(entries, now) {
+  return entries.filter((e) => e.overdue || e.item_id || (e.kind === "narozeniny" ? within(e, now, 7) : within(e, now, 1)));
+}
+
+/** Do řádků jen nejbližší výskyt opakované věci (týden s tečkami ukazuje všechny). */
+function distinct(entries) {
+  const seen = new Set();
+  return entries.filter((e) => {
+    if (e.overdue || !e.repeat) return true;
+    const id = e.item_id || e.id.replace(/-\d{4}-\d{2}-\d{2}$/, "");
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 const link = (e) => (e && e.item_id ? `${APP}#/m/kalendar?id=${e.item_id}` : `${APP}#/m/kalendar`);
 
 // ---------- kreslení ----------
@@ -96,104 +117,159 @@ function text(stack, value, { size = 13, weight = "medium", color = C.ink, lines
   return t;
 }
 
-function header(w, now, info, infoColor = C.dim) {
-  const row = w.addStack();
-  row.layoutHorizontally();
-  row.centerAlignContent();
-  const day = family !== "small" ? `${DAYS[now.getDay()]} ${now.getDate()}. ${MONTHS[now.getMonth()]}`
-    : info ? `${now.getDate()}. ${now.getMonth() + 1}.` : `${DAYS[now.getDay()]} ${now.getDate()}. ${now.getMonth() + 1}.`;
-  text(row, day.charAt(0).toUpperCase() + day.slice(1), { size: 13, weight: "semibold", color: C.accent });
-  row.addSpacer();
-  if (info) text(row, info, { size: 12, weight: "semibold", color: infoColor });
+function box(parent, { w = 0, h = 0, color, radius } = {}) {
+  const b = parent.addStack();
+  b.size = new Size(w, h);
+  if (color) b.backgroundColor = color;
+  if (radius) b.cornerRadius = radius;
+  return b;
 }
 
-function bar(stack, color, height) {
-  const b = stack.addStack();
-  b.size = new Size(4, height);
-  b.cornerRadius = 2;
-  b.backgroundColor = color;
+/** Kdy: „dnes · 18:30“, „zítra“, „st 16. 12. · do 21. 12.“, u narozenin a plateb i co to je. */
+function meta(e, now) {
+  if (e.overdue) return `zmeškané · ${short(e.date)}`;
+  const today = dayKey(now);
+  const day = e.date === today ? "dnes" : e.date === dayKey(addDays(now, 1)) ? "zítra" : `${DAYS[fromKey(e.date).getDay()]} ${short(e.date)}`;
+  const parts = [day];
+  if (e.time) parts.push(e.end_time ? `${hm(e.time)}–${hm(e.end_time)}` : hm(e.time));
+  if (e.end_date) parts.push(`do ${short(e.end_date)}`);
+  if (e.sub) parts.push(e.sub.charAt(0).toLowerCase() + e.sub.slice(1));
+  return parts.join(" · ");
 }
 
-/** Jeden řádek: barevná značka, čas, název a popisek. */
-function row(w, e, now) {
-  const r = w.addStack();
+/** Řádek: barevná značka, název a pod ním kdy. */
+function row(parent, e, now, titleSize = 15) {
+  const r = parent.addStack();
   r.layoutHorizontally();
   r.centerAlignContent();
-  r.spacing = 8;
-  r.size = new Size(0, 20);
+  r.spacing = 10;
   r.url = link(e);
-  bar(r, KIND[e.kind] || C.accent, 14);
-  const when = r.addStack();
-  when.size = new Size(40, 0);
-  const label = e.overdue ? short(e.date) : e.time ? hm(e.time) : "";
-  text(when, label, { size: 12, weight: "semibold", color: e.overdue ? C.accent : C.dim });
-  when.addSpacer();
-  text(r, e.title, { size: 14, weight: "semibold" });
-  const sub = e.end_date ? `do ${short(e.end_date)}` : e.kind === "platba" ? e.sub.replace(/^\S+ /, "") : e.kind !== "pripominka" && e.kind !== "udalost" ? e.sub : null;
-  if (sub) text(r, sub, { size: 12, color: C.faint });
+  box(r, { w: 4, h: titleSize + 20, color: KIND[e.kind] || C.accent, radius: 2 });
+  const col = r.addStack();
+  col.layoutVertically();
+  col.spacing = 1;
+  text(col, e.title, { size: titleSize, weight: "semibold" });
+  text(col, meta(e, now), { size: 12, weight: e.overdue || e.date === dayKey(now) ? "semibold" : "medium", color: e.overdue ? C.accent : e.date === dayKey(now) ? C.ink : C.dim });
   r.addSpacer();
 }
 
-function section(w, label, color = C.faint) {
-  const s = w.addStack();
-  s.size = new Size(0, 17);
-  s.bottomAlignContent();
-  text(s, label.toUpperCase(), { size: 11, weight: "semibold", color });
-  s.addSpacer();
+function rows(parent, list, now, max, titleSize, gap = 9) {
+  const col = parent.addStack();
+  col.layoutVertically();
+  col.spacing = gap;
+  for (const e of list.slice(0, max)) row(col, e, now, titleSize);
+  return col;
 }
 
-/** Seznam po dnech, kolik se vejde: medium ~5 řádků, large ~14. */
-function list(w, entries, now, room) {
-  let used = 0;
-  let lastDay = null;
-  let shown = 0;
-  const overdue = entries.filter((e) => e.overdue);
-  const rest = entries.filter((e) => !e.overdue);
-  if (overdue.length && used + 2 <= room) {
-    section(w, overdue.length === 1 ? "Zmeškané" : `Zmeškané · ${overdue.length}`, C.accent);
-    used++;
-    for (const e of overdue.slice(0, family === "large" ? 3 : 1)) { if (used >= room) break; row(w, e, now); used++; shown++; }
-  }
-  for (const e of rest) {
-    const needs = e.date !== lastDay ? 2 : 1;
-    if (used + needs > room) break;
-    if (e.date !== lastDay) { section(w, dayLabel(e.date, now)); lastDay = e.date; used++; }
-    row(w, e, now);
-    used++;
-    shown++;
-  }
-  return entries.length - shown;
+function counter(entries, now) {
+  const n = entries.filter((e) => e.overdue || e.date === dayKey(now)).length;
+  return n ? `${n} dnes` : "dnes volno";
 }
 
-/** Malý: nejbližší věc velce (dnešní s časem má přednost před celodenní), pod ní ta další. */
-function small(w, entries, now) {
-  const overdue = entries.filter((e) => e.overdue).length;
+/** Velké datum: „pondělí“ nad „14“, pod tím měsíc. */
+function bigDate(parent, now, size) {
+  const d = parent.addStack();
+  d.layoutVertically();
+  text(d, WEEKDAYS[now.getDay()], { size: 13, weight: "semibold", color: C.accent });
+  text(d, String(now.getDate()), { size, weight: "bold" });
+  text(d, MONTHS[now.getMonth()], { size: 13, color: C.dim });
+  return d;
+}
+
+function empty(parent, overdue) {
+  const col = parent.addStack();
+  col.layoutVertically();
+  col.spacing = 2;
+  text(col, "Volno", { size: 20, weight: "bold" });
+  text(col, overdue ? "Jen zmeškané v appce." : "Na měsíc nic v plánu.", { size: 13, color: C.dim, lines: 2 });
+}
+
+/** Malý: den nahoře, pod ním nejbližší věc velce a kolik je toho dál. */
+function small(w, entries, now, stale) {
   const upcoming = entries.filter((e) => !e.overdue);
-  const next = upcoming.find((e) => e.date === dayKey(now) && e.time) || upcoming[0];
-  w.addSpacer(8);
-  if (!next) {
-    text(w, overdue ? `${overdue} zmeškané` : "Volno", { size: 20, weight: "bold", color: overdue ? C.accent : C.ink });
-    text(w, overdue ? "Odškrtni je v appce." : "Na 14 dní nic v plánu.", { size: 13, color: C.dim, lines: 2 });
-    w.addSpacer();
-    w.url = link(null);
-    return;
-  }
+  const next = upcoming.find((e) => e.item_id || e.kind === "narozeniny") || upcoming[0] || entries[0];
+  const top = w.addStack();
+  top.layoutHorizontally();
+  text(top, `${WEEKDAYS[now.getDay()]} ${now.getDate()}.`, { size: 13, weight: "semibold", color: C.accent });
+  w.addSpacer(14);
   w.url = link(next);
-  const today = dayKey(now);
-  const day = next.date === today ? "" : `${dayLabel(next.date, now)} `;
-  text(w, next.time ? `${day}${hm(next.time)}` : next.date === today ? (next.end_date ? `do ${short(next.end_date)}` : "Dnes") : dayLabel(next.date, now), { size: 22, weight: "bold", scale: 0.6 });
-  w.addSpacer(4);
-  const t = w.addStack();
-  t.layoutHorizontally();
-  t.spacing = 6;
-  bar(t, KIND[next.kind] || C.accent, next.title.length > 14 ? 34 : 16);
-  text(t, next.title, { size: 15, weight: "semibold", lines: 2 });
+  if (!next) { empty(w, false); w.addSpacer(); return; }
+  const when = next.overdue ? `zmeškané · ${short(next.date)}` : meta({ ...next, sub: null, end_date: null, end_time: null }, now);
+  text(w, when, { size: 13, weight: "semibold", color: next.overdue ? C.accent : C.dim });
+  w.addSpacer(2);
+  text(w, next.title, { size: 18, weight: "bold", lines: 3, scale: 0.8 });
   w.addSpacer();
-  const then = upcoming.find((e) => e !== next);
-  if (then) {
-    const day = then.date === today ? "" : `${dayLabel(then.date, now).toLowerCase()} `;
-    text(w, `${then === upcoming[0] ? "Dnes" : "Pak"} ${day}${then.time ? `${hm(then.time)} ` : ""}${then.title}`.replace("Dnes zítra", "Zítra"), { size: 12, weight: "semibold", color: C.dim });
+  const more = distinct(entries).length - 1;
+  if (stale) text(w, "offline", { size: 12, color: C.faint });
+  else if (more > 0) text(w, `a ${more} ${more === 1 ? "další" : more < 5 ? "další" : "dalších"}`, { size: 12, color: C.faint });
+}
+
+/** Střední: vlevo velké datum, vpravo tři nejbližší věci. */
+function medium(w, entries, now, stale) {
+  const main = w.addStack();
+  main.layoutHorizontally();
+  main.spacing = 14;
+  const left = main.addStack();
+  left.layoutVertically();
+  left.size = new Size(84, 0);
+  bigDate(left, now, 40);
+  left.addSpacer();
+  text(left, stale ? "offline" : counter(entries, now), { size: 12, weight: "semibold", color: stale ? C.faint : C.dim });
+  const right = main.addStack();
+  right.layoutVertically();
+  if (!entries.length) { right.addSpacer(); empty(right, false); right.addSpacer(); return; }
+  rows(right, distinct(entries), now, 3, 15);
+  right.addSpacer();
+}
+
+/** Týden: 7 dní od dneška, pod číslem tečky za každou věc (max 3). */
+function week(w, entries, now) {
+  const strip = w.addStack();
+  strip.layoutHorizontally();
+  strip.spacing = 4;
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(now, i);
+    const key = dayKey(day);
+    const items = entries.filter((e) => !e.overdue && e.date <= key && (e.end_date || e.date) >= key);
+    const cell = strip.addStack();
+    cell.layoutVertically();
+    cell.size = new Size(40, 52);
+    cell.cornerRadius = 12;
+    if (i === 0) cell.backgroundColor = new Color("#FF7D6B", 0.16);
+    cell.setPadding(5, 0, 6, 0);
+    const c1 = cell.addStack(); c1.addSpacer(); text(c1, DAYS[day.getDay()], { size: 11, weight: "semibold", color: i === 0 ? C.accent : C.faint }); c1.addSpacer();
+    const c2 = cell.addStack(); c2.addSpacer(); text(c2, String(day.getDate()), { size: 17, weight: "bold", color: i === 0 ? C.accent : C.ink }); c2.addSpacer();
+    cell.addSpacer();
+    const dots = cell.addStack();
+    dots.layoutHorizontally();
+    dots.spacing = 3;
+    dots.addSpacer();
+    for (const e of items.slice(0, 3)) box(dots, { w: 6, h: 6, color: KIND[e.kind] || C.accent, radius: 3 });
+    if (!items.length) box(dots, { w: 6, h: 6 });
+    dots.addSpacer();
   }
+}
+
+/** Velký: datum, týden s tečkami a pět nejbližších věcí. */
+function large(w, entries, now, max, stale) {
+  const top = w.addStack();
+  top.layoutHorizontally();
+  top.centerAlignContent();
+  top.spacing = 6;
+  text(top, WEEKDAYS[now.getDay()], { size: 22, weight: "bold", color: C.accent });
+  text(top, `${now.getDate()}. ${MONTHS[now.getMonth()]}`, { size: 22, weight: "bold", scale: 0.8 });
+  top.addSpacer();
+  text(top, counter(entries, now), { size: 13, weight: "semibold", color: C.dim });
+  w.addSpacer(10);
+  week(w, entries, now);
+  w.addSpacer(12);
+  if (!entries.length) { empty(w, false); w.addSpacer(); return; }
+  const list = distinct(entries);
+  rows(w, list, now, max, 15, 7);
+  w.addSpacer();
+  const more = list.length - max;
+  if (stale) text(w, "offline · ukazuju poslední data", { size: 12, color: C.faint });
+  else if (more > 0) text(w, `a ${more} ${more < 5 ? "další" : "dalších"} v appce`, { size: 12, color: C.faint });
 }
 
 /** Zamčená obrazovka: obdélník a řádek nad hodinami. */
@@ -217,9 +293,9 @@ function accessory(w, entries, now) {
   if (!next && !overdue) text(w, "Volno", { size: 13, weight: "semibold" });
 }
 
-function message(w, msg, title) {
+function message(w, now, msg) {
+  text(w, `${WEEKDAYS[now.getDay()]} ${now.getDate()}. ${MONTHS[now.getMonth()]}`, { size: 13, weight: "semibold", color: C.accent });
   w.addSpacer();
-  if (title) text(w, title, { size: 20, weight: "bold" });
   text(w, msg, { size: 14, color: C.dim, lines: 4 });
   w.addSpacer();
 }
@@ -229,36 +305,22 @@ async function build() {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(now.getTime() + 15 * 60000);
   const res = await load();
+  const entries = res.data ? important(current(res.data.entries, now), now) : [];
   if (family.startsWith("accessory")) {
-    accessory(w, res.data ? current(res.data.entries, now) : [], now);
+    accessory(w, entries, now);
     return w;
   }
   w.backgroundColor = C.bg;
-  w.setPadding(14, 16, 12, 16);
-  if (res.error) {
-    header(w, now, null);
-    message(w, res.error);
-    w.url = APP.startsWith("__") ? null : link(null);
-    return w;
-  }
-  const entries = current(res.data.entries, now);
-  const todayCount = entries.filter((e) => e.overdue || e.date === dayKey(now)).length;
-  const overdue = entries.filter((e) => e.overdue).length;
-  if (res.stale) header(w, now, "offline");
-  else if (family === "small") header(w, now, overdue ? `${overdue} zmešk.` : null, C.accent);
-  else header(w, now, todayCount ? `${todayCount} dnes` : null);
-  if (family === "small") { small(w, entries, now); return w; }
-  w.url = link(null);
-  w.addSpacer(4);
-  if (!entries.length) { message(w, "Na 14 dní nic v plánu.", "Volno"); return w; }
-  const room = family === "medium" ? 6 : family === "large" ? 15 : 24;
-  const left = list(w, entries, now, room);
-  w.addSpacer();
-  if (left > 0 && family !== "medium") text(w, `a ${left} dalších`, { size: 12, color: C.faint });
+  w.setPadding(16, 16, 14, 16);
+  w.url = APP.startsWith("__") ? null : link(null);
+  if (res.error) { message(w, now, res.error); return w; }
+  if (family === "small") small(w, entries, now, res.stale);
+  else if (family === "medium") medium(w, entries, now, res.stale);
+  else large(w, entries, now, family === "large" ? 5 : 10, res.stale);
   return w;
 }
 
 const widget = await build();
 if (config.runsInWidget) Script.setWidget(widget);
-else await widget.presentMedium();
+else await widget.presentLarge();
 Script.complete();
