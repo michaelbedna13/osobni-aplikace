@@ -166,6 +166,8 @@ input, textarea { caret-color: var(--ink); }
   font-family: var(--font-ui); font-size: 18px;
   box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35); transition: transform 120ms var(--step), box-shadow 120ms var(--step);
 }
+.hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fin-add { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-hero:active { transform: scale(0.98); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 45%, transparent); }
 .btn-hero:disabled { opacity: 1; background: var(--glass); color: var(--slate); box-shadow: none; }
 .chip {

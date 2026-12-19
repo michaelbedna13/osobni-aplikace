@@ -74,9 +74,11 @@ export function FinanceScreen() {
           <span className="icon-slot"><Icon name="finance" size={96} /></span>
           <span className="hero-num" aria-label={`${roundKc(stats.monthlyTotal)} měsíčně`}>{Math.round(stats.monthlyTotal).toLocaleString("cs-CZ")}<span className="unit">Kč</span></span>
         </div>
-        <button className="btn-hero" onClick={addCurrent}>
-          <Icon name="i-plus" size={24} /> {tab === "vydaje" ? "Přidat výdaj" : tab === "prijmy" ? "Přidat příjem" : tab === "predplatne" ? "Přidat předplatné" : tab === "dluhy" ? "Zapsat dluh" : "Nový spořicí cíl"}
-        </button>
+        {/* výdaj i příjem jdou zapsat hned nahoře; ostatní (předplatné, dluh, spoření) tlačítkem u své záložky */}
+        <div className="hero-actions">
+          <button className="btn-hero" onClick={() => { setTab("vydaje"); setSheet({ kind: "exp", item: null }); }}><Icon name="i-plus" size={24} /> Výdaj</button>
+          <button className="btn-hero" onClick={() => { setTab("prijmy"); setSheet({ kind: "inc", item: null }); }}><Icon name="i-plus" size={24} /> Příjem</button>
+        </div>
       </div>
 
       {error && <p className="error">Nepodařilo se načíst finance. Zkontroluj připojení.</p>}
@@ -92,7 +94,7 @@ export function FinanceScreen() {
           <h3>Měsíční bilance</h3>
           <ul className="ranking">
             <li><span className="grow">Pravidelné příjmy</span><span className="money plus">+{roundKc(income.monthlyIncome)}</span></li>
-            <li><span className="grow">Výdaje a předplatné</span><span className="money out">−{roundKc(stats.monthlyTotal)}</span></li>
+            <li><span className="grow">Výdaje a předplatné</span><span className="money out">{stats.monthlyTotal > 0 ? "−" : ""}{roundKc(stats.monthlyTotal)}</span></li>
             <li className="fin-balance-total">
               <span className="grow">Zbývá</span>
               <span className={`money ${income.monthlyIncome >= stats.monthlyTotal ? "plus" : "minus"}`}>
@@ -128,6 +130,9 @@ export function FinanceScreen() {
       )}
 
       <Tabs label="Část" value={tab} onChange={setTab} items={[{ id: "vydaje", label: "Výdaje" }, { id: "prijmy", label: "Příjmy" }, { id: "predplatne", label: "Předplatné" }, { id: "dluhy", label: "Dluhy" }, { id: "sporeni", label: "Spoření" }]} />
+      <button className="btn tap wide fin-add" onClick={addCurrent}>
+        <Icon name="i-plus" size={20} /> {tab === "vydaje" ? "Přidat výdaj" : tab === "prijmy" ? "Přidat příjem" : tab === "predplatne" ? "Přidat předplatné" : tab === "dluhy" ? "Zapsat dluh" : "Nový spořicí cíl"}
+      </button>
 
       {tab === "vydaje" && (
         <div className="tab-panel">
