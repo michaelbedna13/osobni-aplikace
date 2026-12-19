@@ -10,7 +10,7 @@ import { MODULE_BY_KEY } from "../../lib/modules";
 import { useSettings } from "../../lib/settings";
 import { usePeople } from "../lide/data";
 import {
-  KIND_NAMES, PLACE_HINT, STATUS_NAMES, alreadyHave, computeMediaStats, newMedia, noteCounts, useAddMedia, useAddNote, useDeleteMedia, useDeleteNote, useMedia,
+  KIND_NAMES, PLACE_HINT, alreadyHave, computeMediaStats, newMedia, noteCounts, useAddMedia, useAddNote, useDeleteMedia, useDeleteNote, useMedia,
   useMediaNotes, useUpdateMedia, useUpdateNote, withStatus, type MediaItem, type MediaNote, type Status,
 } from "./data";
 import type { Kind } from "./search";
@@ -188,7 +188,7 @@ function DetailSheet({ item, notes, onClose }: { item: MediaItem; notes: MediaNo
   const [by, setBy] = useState(item.recommended_by ?? "");
   const names = KIND_NAMES[item.kind];
   const statuses: { id: Status; label: string }[] = [
-    { id: "chci", label: `Chci ${names.verb}` }, { id: "ted", label: names.now }, { id: "hotovo", label: names.done }, { id: "vzdano", label: STATUS_NAMES.vzdano },
+    { id: "chci", label: `Chci ${names.verb}` }, { id: "ted", label: names.now }, { id: "hotovo", label: names.done },
   ];
   const saveText = () => {
     if (by !== (item.recommended_by ?? "")) update.mutate({ ...item, recommended_by: by.trim() || null });
