@@ -90,6 +90,7 @@ Každý účet má svoje data, ostatní je nevidí (Row Level Security u všech 
 
 1. Supabase → Authentication → Users → **Add user → Create new user**: e-mail, heslo, zaškrtnout **Auto Confirm User**.
 2. Poslat mu adresu appky a přihlašovací údaje; v Safari **Sdílet → Přidat na plochu**, přihlásit se.
+   Heslo si pak změní sám v Profilu → **Změnit heslo** (aspoň 8 znaků).
 3. Doporučené: Authentication → Sign In / Providers → vypnout **Allow new users to sign up** (účty jen přes Add user)
    a zapnout ochranu proti uniklým heslům.
 

@@ -33,3 +33,16 @@ export async function signIn(email: string, password: string) {
 export async function signOut() {
   await supabase?.auth.signOut();
 }
+
+export const MIN_PASSWORD = 8;
+
+/** Změna hesla přihlášeného uživatele. Vrací chybu česky, nebo null. */
+export async function changePassword(password: string): Promise<string | null> {
+  if (!supabase) return "V ukázkovém režimu heslo není.";
+  const { error } = await supabase.auth.updateUser({ password });
+  if (!error) return null;
+  if (error.code === "same_password") return "Tohle heslo už máš, zvol jiné.";
+  if (error.code === "weak_password") return "Heslo je moc slabé, přidej délku nebo čísla.";
+  if (error.code === "reauthentication_needed") return "Kvůli bezpečnosti se odhlas, znovu přihlas a zkus to hned potom.";
+  return "Heslo se nepodařilo změnit. Zkontroluj připojení a zkus to znovu.";
+}

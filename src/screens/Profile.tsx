@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../components/Icon";
+import { useToast } from "../components/Toast";
 import { signOut, useAuth } from "../lib/auth";
 import { MODULE_BY_KEY, type ModuleKey } from "../lib/modules";
 import { useModuleAccess } from "../lib/access";
@@ -7,6 +8,7 @@ import { usePinnedModules } from "../lib/settings";
 import { isDemo } from "../lib/supabase";
 import { ImportSection } from "./ImportSection";
 import { NotifySection } from "./NotifySection";
+import { PasswordSheet } from "./PasswordSheet";
 import { THEMES, useTheme } from "../lib/theme";
 import { readPlayInSilent, setPlayInSilent } from "../lib/sound";
 
@@ -16,6 +18,8 @@ export function Profile() {
   const { theme, setTheme } = useTheme();
   const [silent, setSilent] = useState(readPlayInSilent);
   const { modules } = useModuleAccess();
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const toast = useToast();
   const unpinned = modules.filter((m) => !pinned.includes(m.key));
 
   const move = (index: number, delta: number) => {
@@ -39,7 +43,10 @@ export function Profile() {
           ) : (
             <>
               <p>{session?.user.email}</p>
-              <button className="btn tap wide" onClick={signOut}>Odhlásit se</button>
+              <div className="account-actions">
+                <button className="btn tap wide" onClick={() => setPasswordOpen(true)}>Změnit heslo</button>
+                <button className="btn tap wide" onClick={signOut}>Odhlásit se</button>
+              </div>
             </>
           )}
         </div>
@@ -114,6 +121,15 @@ export function Profile() {
       <ImportSection />
 
       <p className="version">Verze {__APP_VERSION__}</p>
+
+      {passwordOpen && (
+        <PasswordSheet
+          email={session?.user.email}
+          onClose={() => setPasswordOpen(false)}
+          onDone={() => { setPasswordOpen(false); toast.show("Heslo je změněné"); }}
+        />
+      )}
+      {toast.element}
     </div>
   );
 }
