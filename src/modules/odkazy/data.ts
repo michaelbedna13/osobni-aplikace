@@ -111,13 +111,14 @@ const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve) => {
   reader.readAsDataURL(blob);
 });
 
-/** Nahraje obrázek: do Supabase Storage (výchozí bucket links), v ukázkovém režimu jako data URL. */
-export async function uploadImage(file: File, bucket = "links"): Promise<Pick<Link, "storage_path" | "image_url">> {
-  if (!supabase) return { storage_path: null, image_url: await blobToDataUrl(await shrinkImage(file, 900, 0.7)) };
+/** Nahraje obrázek: do Supabase Storage (výchozí bucket links), v ukázkovém režimu jako data URL.
+ *  `size` = delší strana v px a kvalita JPEG (výchozí 1600 px / 0,85). */
+export async function uploadImage(file: File, bucket = "links", size: { max: number; quality: number } = { max: 1600, quality: 0.85 }): Promise<Pick<Link, "storage_path" | "image_url">> {
+  if (!supabase) return { storage_path: null, image_url: await blobToDataUrl(await shrinkImage(file, Math.min(900, size.max), Math.min(0.7, size.quality))) };
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Nejsi přihlášený");
   const path = `${user.id}/${crypto.randomUUID()}.jpg`;
-  const { error } = await supabase.storage.from(bucket).upload(path, await shrinkImage(file), { contentType: "image/jpeg" });
+  const { error } = await supabase.storage.from(bucket).upload(path, await shrinkImage(file, size.max, size.quality), { contentType: "image/jpeg" });
   if (error) throw error;
   return { storage_path: path, image_url: null };
 }

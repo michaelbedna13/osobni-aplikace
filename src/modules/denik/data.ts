@@ -3,6 +3,8 @@ import { createStore } from "../../lib/db";
 import { supabase } from "../../lib/supabase";
 
 export const BUCKET = "denik";
+/** Fotka k zápisu co nejmenší: delší strana 720 px, JPEG 0,55 (obvykle 30–70 kB). */
+export const PHOTO_SIZE = { max: 720, quality: 0.55 };
 
 export async function removePhoto(path: string) {
   if (supabase) await supabase.storage.from(BUCKET).remove([path]).catch(() => undefined);

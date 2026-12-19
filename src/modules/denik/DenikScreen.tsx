@@ -9,7 +9,7 @@ import { plural } from "../../lib/format";
 import { MODULE_BY_KEY } from "../../lib/modules";
 import { uploadImage, useSignedUrls } from "../odkazy/data";
 import {
-  BUCKET, MOODS, averageMood, cleanTag, dayKey, dayLabel, happiestTag, isBlank, longestStreak, matches, memory, moodOf, newEntry,
+  BUCKET, MOODS, PHOTO_SIZE, averageMood, cleanTag, dayKey, dayLabel, happiestTag, isBlank, longestStreak, matches, memory, moodOf, newEntry,
   removePhoto, streak, tagCounts, useDeleteEntry, useJournal, useSaveEntry, type JournalEntry,
 } from "./data";
 
@@ -257,7 +257,7 @@ function Writer({ day, existing, tags, onClose }: { day: string; existing: Journ
     setBusy(true);
     try {
       const old = entry.storage_path;
-      const up = await uploadImage(file, BUCKET);
+      const up = await uploadImage(file, BUCKET, PHOTO_SIZE);
       change({ storage_path: up.storage_path, image_url: up.image_url });
       if (old) void removePhoto(old);
     } catch {
@@ -301,15 +301,14 @@ function Writer({ day, existing, tags, onClose }: { day: string; existing: Journ
       </div>
       <input className="input" placeholder="Nový štítek, třeba práce" aria-label="Nový štítek" autoComplete="off" value={tagText} onChange={(e) => setTagText(e.target.value)} onKeyDown={onTagKey} onBlur={() => tagText.trim() && addTag(tagText)} />
 
-      <span className="field-label">Fotka</span>
       {src ? (
         <div className="dn-photo">
           <img src={src} alt="Fotka k zápisu" />
           <button type="button" className="link danger" onClick={() => { const old = entry.storage_path; change({ storage_path: null, image_url: null }); if (old) void removePhoto(old); }}>Odebrat fotku</button>
         </div>
       ) : (
-        <label className="btn tap wide dn-photo-btn">
-          <Icon name="i-plus" size={20} /> {busy ? "Nahrávám…" : "Přidat fotku"}
+        <label className="link dn-photo-btn">
+          {busy ? "Nahrávám…" : "+ Fotka (nepovinné)"}
           <input className="sr-only" type="file" accept="image/*" disabled={busy} onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
       )}
