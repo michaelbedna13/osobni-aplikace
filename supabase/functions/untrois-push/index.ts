@@ -15,12 +15,12 @@ const TZ = "Europe/Prague";
 const APP_URL = "https://michaelbedna13.github.io/osobni-aplikace/";
 
 // denní upozornění (jednou za den ve zvolenou hodinu) a „pripominky“ = záznamy z kalendáře v čas, který mají nastavený
-type Kind = "narozeniny" | "platby" | "nakup" | "meditace" | "vdecnost" | "patek13" | "kalendar";
+type Kind = "narozeniny" | "platby" | "nakup" | "meditace" | "vdecnost" | "denik" | "patek13" | "kalendar";
 type PrefKind = Kind | "pripominky";
 type Prefs = Record<PrefKind, { on: boolean; hour: number }>;
 
 // stejné výchozí hodiny jako v appce (src/lib/push.ts)
-const DEFAULT_HOURS: Record<PrefKind, number> = { kalendar: 7, narozeniny: 8, nakup: 16, platby: 18, patek13: 19, meditace: 20, vdecnost: 21, pripominky: 0 };
+const DEFAULT_HOURS: Record<PrefKind, number> = { kalendar: 7, narozeniny: 8, nakup: 16, platby: 18, patek13: 19, meditace: 20, vdecnost: 21, denik: 22, pripominky: 0 };
 // ranní přehled kalendáře je ve výchozím stavu vypnutý (záznamy mají vlastní upozornění)
 const DEFAULT_OFF: PrefKind[] = ["kalendar"];
 
@@ -186,6 +186,12 @@ async function gratitude({ userId, today }: Ctx): Promise<Message | null> {
   return { title: "🙏 Za co jsi dnes vděčný?", body: "Stačí jedna věta.", url: "/m/vdecnost" };
 }
 
+async function journal({ userId, today }: Ctx): Promise<Message | null> {
+  const { count } = await db.from("journal_entries").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("day", key(today));
+  if (count) return null;
+  return { title: "📓 Jak ses dneska měl?", body: "Pár vět do deníku, ať na dnešek nezapomeneš.", url: "/m/denik?nova=1" };
+}
+
 // ---------- kalendář ----------
 
 async function calendarItems(userId: string): Promise<CalItem[]> {
@@ -213,7 +219,7 @@ function friday13({ tomorrow }: Ctx): Message | null {
 }
 
 const BUILDERS: Record<Kind, (ctx: Ctx) => Promise<Message | null> | Message | null> = {
-  narozeniny: birthdays, platby: payments, nakup: shopping, meditace: meditation, vdecnost: gratitude, patek13: friday13, kalendar: calendarDigest,
+  narozeniny: birthdays, platby: payments, nakup: shopping, meditace: meditation, vdecnost: gratitude, denik: journal, patek13: friday13, kalendar: calendarDigest,
 };
 
 // ---------- odeslání ----------

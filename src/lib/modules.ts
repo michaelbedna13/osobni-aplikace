@@ -2,7 +2,7 @@
 
 export type ModuleKey =
   | "piva" | "hlaskomat" | "trenink" | "meditace" | "lide" | "vdecnost"
-  | "odkazy" | "mista" | "filmy" | "wishlist" | "finance" | "cornhole" | "dech" | "untrois" | "skore" | "sachy" | "nakup" | "kalendar";
+  | "odkazy" | "mista" | "filmy" | "wishlist" | "finance" | "cornhole" | "dech" | "untrois" | "skore" | "sachy" | "nakup" | "kalendar" | "denik";
 
 export interface ModuleDef {
   key: ModuleKey;
@@ -32,6 +32,10 @@ export const MODULES: ModuleDef[] = [
   {
     key: "kalendar", name: "Kalendář", color: "#FF7D6B", deep: "#C2453A", light: "#FFD3CC", phase: 1, ready: true, quickAction: "Přidat do kalendáře",
     plan: ["Připomínky k odškrtnutí a události v čase", "Opakování a upozornění", "Narozeniny a platby na jednom místě", "Odběr do Kalendáře v iPhonu"]
+  },
+  {
+    key: "denik", name: "Deník", color: "#B5B35C", deep: "#6E6C2A", light: "#E8E6B5", phase: 1, ready: true, quickAction: "Napsat dnešek",
+    plan: ["Zápis na každý den", "Nálada, štítky a fotka", "Před rokem a kalendář nálad", "Večerní připomínka"]
   },
   {
     key: "nakup", name: "Nákup", color: "#38B7A0", deep: "#1E7466", light: "#B5EADF", phase: 1, ready: true, quickAction: "Přidat na nákup",

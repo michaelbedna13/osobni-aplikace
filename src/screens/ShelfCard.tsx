@@ -28,6 +28,7 @@ import { usePlaces } from "../modules/mista/data";
 import { computeBreathStats, useBreathSessions } from "../modules/dech/data";
 import { daysUntil as daysTo13, nextFriday13, useUntroisNotes } from "../modules/untrois/data";
 import { buildAgenda, upcoming, useCalendar, whenLabel } from "../modules/kalendar/data";
+import { dayKey as journalDay, isBlank, streak as journalStreak, useJournal } from "../modules/denik/data";
 import { computeFinanceStats, daysUntil, debts, expenses, nextDue, nextRenewal, savings, subscriptions } from "../modules/finance/data";
 
 interface CardProps {
@@ -105,6 +106,22 @@ function MeditaceCard() {
       num={`${stats.weekDays}/${goal}`}
       sub={stats.weekDays >= goal ? "Cíl splněný!" : "dní tento týden"}
       quick={{ label: "Začít meditaci", text: <Icon name="i-play" size={20} />, run: () => { unlockAudio(); navigate("/m/meditace?start=1"); } }}
+    />
+  );
+}
+
+function DenikCard() {
+  const { data: entries = [] } = useJournal();
+  const navigate = useNavigate();
+  const run = journalStreak(entries);
+  const today = entries.find((e) => e.day === journalDay(new Date()));
+  const done = !!today && !isBlank(today);
+  return (
+    <Card
+      moduleKey="denik"
+      num={String(run)}
+      sub={`${done ? "dnes zapsáno" : "dnes ještě nic"}${run ? `, série ${run}` : ""}`}
+      quick={{ label: "Napsat dnešek", text: <Icon name={done ? "i-edit" : "i-plus"} size={20} />, run: () => navigate("/m/denik?nova=1") }}
     />
   );
 }
@@ -338,7 +355,7 @@ function KalendarCard() {
 
 const CARDS: Record<ModuleKey, () => ReactNode> = {
   piva: PivaCard, hlaskomat: HlaskomatCard, meditace: MeditaceCard, vdecnost: VdecnostCard, lide: LideCard, trenink: TreninkCard,
-  cornhole: CornholeCard, odkazy: OdkazyCard, filmy: FilmyCard, wishlist: WishlistCard, mista: MistaCard, finance: FinanceCard, dech: DechCard, untrois: UntroisCard, skore: SkoreCard, sachy: SachyCard, nakup: NakupCard, kalendar: KalendarCard,
+  cornhole: CornholeCard, odkazy: OdkazyCard, filmy: FilmyCard, wishlist: WishlistCard, mista: MistaCard, finance: FinanceCard, dech: DechCard, untrois: UntroisCard, skore: SkoreCard, sachy: SachyCard, nakup: NakupCard, kalendar: KalendarCard, denik: DenikCard,
 };
 
 export function ShelfCard({ moduleKey }: { moduleKey: ModuleKey }) {

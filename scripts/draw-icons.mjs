@@ -148,6 +148,14 @@ const ICONS = {
       C(blob(ell(72.5, 75, 9.5, 9.5, 12), 0.6, 0.6)), I(blob(ell(72.5, 75, 6.5, 6.5, 12), 0.5, 0.6)),
     ];
   },
+  denik: () => [
+    // sešit s hřbetem, řádky a záložkou nahoře
+    I(blob(rot(rect(16, 10, 84, 90, 9), -6), 1.4, 0.35)),
+    C(blob(rot(rect(29, 12, 33, 88, 2), -6), 0.4, 0.2)),
+    C(blob(rot(rect(42, 46, 74, 51, 2), -6), 0.4, 0.3)), C(blob(rot(rect(42, 59, 70, 64, 2), -6), 0.4, 0.3)), C(blob(rot(rect(42, 72, 66, 77, 2), -6), 0.4, 0.3)),
+    S(blob(rot([[58, 8], [72, 8], [72, 38], [65, 31], [58, 38]], -6), 0.3, 0.1)),
+    A(blob(rot([[56, 6], [70, 6], [70, 36], [63, 29], [56, 36]], -6), 0.3, 0.1)),
+  ],
   finance: () => [I(blob(ell(50, 50, 40, 40, 18, 0.015), 1.2, 0.55)), C(blob(ell(50, 50, 30, 30, 16), 0.8, 0.55)), I(blob(ell(50, 50, 26, 26, 16), 0.8, 0.55)), C(blob([[38, 34], [44, 30], [48, 33], [42, 38], [38, 46], [34, 44]], 0.4, 0.5))],
   // ---------- doplňky ----------
   star: () => [I(blob(star(50, 54, 44, 19), 1.4, 0.18))],
@@ -205,7 +213,7 @@ const lines = names.map((name) => {
   const layers = ICONS[name]();
   return `  ${/^[a-z]+$/.test(name) ? name : JSON.stringify(name)}: [${layers.map(([k, d]) => `["${k}", "${d}"]`).join(", ")}],`;
 });
-const moduleKeys = ["piva", "hlaskomat", "trenink", "meditace", "lide", "vdecnost", "odkazy", "mista", "filmy", "wishlist", "finance", "cornhole", "dech", "untrois", "skore", "sachy", "nakup", "kalendar"];
+const moduleKeys = ["piva", "hlaskomat", "trenink", "meditace", "lide", "vdecnost", "odkazy", "mista", "filmy", "wishlist", "finance", "cornhole", "dech", "untrois", "skore", "sachy", "nakup", "kalendar", "denik"];
 const extra = names.filter((n) => !moduleKeys.includes(n));
 const pieceLines = Object.keys(PIECES).map((k) => { seed = 500 + k.charCodeAt(0); return `  ${k}: [${PIECES[k]().map(([t, d]) => `["${t}", "${d}"]`).join(", ")}],`; });
 const ts = `// Ikony ve stylu vystřižených z papíru. Generuje scripts/draw-icons.mjs – needitovat ručně.

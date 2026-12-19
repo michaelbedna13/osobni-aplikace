@@ -8,7 +8,7 @@ import type { ModuleKey } from "./modules";
 // Odběr zařízení je v tabulce push_subscriptions, co a kdy posílat v user_settings.notification_prefs.
 // Posílá je funkce Supabase untrois-push (supabase/functions/untrois-push), kterou každou hodinu spustí pg_cron.
 
-export type NotifyKind = "pripominky" | "kalendar" | "narozeniny" | "platby" | "nakup" | "meditace" | "vdecnost" | "patek13";
+export type NotifyKind = "pripominky" | "kalendar" | "narozeniny" | "platby" | "nakup" | "meditace" | "vdecnost" | "denik" | "patek13";
 
 export interface NotifyType {
   key: NotifyKind;
@@ -34,6 +34,7 @@ export const NOTIFY_TYPES: NotifyType[] = [
   { key: "patek13", name: "Pátek 13.", hint: "Den předem", hour: 19, module: "untrois" },
   { key: "meditace", name: "Meditace", hint: "Když dnes ještě nebyla", hour: 20 },
   { key: "vdecnost", name: "Vděčnost", hint: "Když dnes chybí zápis", hour: 21 },
+  { key: "denik", name: "Deník", hint: "Večer, když dnes chybí zápis", hour: 22, module: "denik" },
 ];
 
 export type NotifyPrefs = Record<NotifyKind, { on: boolean; hour: number }>;
