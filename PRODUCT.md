@@ -42,7 +42,7 @@ Není to produktivní nástroj ani obecný tracker: je to osobní sbírka vlastn
   Šachy (dva hráči na jednom telefonu, přes stůl nebo s otáčením desky, šachové hodiny bullet / blitz / rapid
   s přídavkem, pauza, vrácení tahu, remíza a vzdání, historie partií se zápisem PGN).
   Odkazy (ukládání z menu Sdílet přes Zkratku, náhledy, kolekce, obrázky a screenshoty, na později).
-  Filmy a knihy (zapisují se ručně textem: chci / teď / hotovo, hodnocení, kdo doporučil,
+  Filmy a knihy (zapisují se ručně textem: chci / teď / hotovo, hodnocení, kdo doporučil, deník poznámek s datem a místem v díle,
   čtenářská výzva).
   Wishlist (cena, priorita, pravidlo 30 dní, koupeno / už nechci a „ušetřeno“).
   Místa (světlá mapa z OpenStreetMap, hledání míst, ťuknutí do mapy, seznamy, chci / byl jsem,
@@ -56,7 +56,7 @@ Není to produktivní nástroj ani obecný tracker: je to osobní sbírka vlastn
   Dech – dechová cvičení (krabicové, 4-7-8, rezonanční, fyziologický vzdech, prodloužený výdech, střídavé,
   Wim Hof s měřením zadržení dechu; animovaný průvodce s tóny, historie).
   Finance (pravidelné výdaje jako nájem, internet a energie se dnem splatnosti, předplatné s obnovami, měsíční
-  a roční součet všeho pravidelného, kdo komu dluží, spořicí cíle, útrata za piva).
+  a roční součet všeho pravidelného, příjmy pravidelné i jednorázové s měsíční bilancí „zbývá“, kdo komu dluží, spořicí cíle, útrata za piva).
 - Obrazovka Dnes: datum a kdo má svátek, počasí v jednom řádku (Open-Meteo), dluhy (bilance po lidech), pás připnutých modulů s rychlou akcí, kdo brzy slaví (7 dní), „Za co jsem dnes
   vděčný?“, jeden odkaz „Na později“. Pořadí připnutých modulů se upravuje jen v Profilu.
 - Zvuky (gong, pípnutí, zvonky) hrají i v tichém režimu iPhonu (Profil → Zvuky, jde vypnout; daň: hudba z jiné appky

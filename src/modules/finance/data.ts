@@ -54,6 +54,49 @@ export const EXPENSE_PERIODS: Record<ExpensePeriod, { adj: string; per: string }
   rok: { adj: "Ročně", per: "rok" },
 };
 
+/** Příjem: pravidelný (výplata, pronájem) nebo jednorázový (prodej, faktura, dárek). */
+export type IncomePeriod = "jednou" | "mesic" | "ctvrtleti" | "rok";
+
+export interface Income {
+  id: string;
+  name: string;
+  amount: number;
+  period: IncomePeriod;
+  /** Den v měsíci, kdy chodí (jen u měsíčních), nebo null. */
+  due_day: number | null;
+  /** Den jednorázového příjmu „2026-12-19“. */
+  received_on: string | null;
+  note: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+export const INCOME_PERIODS: Record<IncomePeriod, string> = { jednou: "Jednou", mesic: "Měsíčně", ctvrtleti: "Čtvrtletně", rok: "Ročně" };
+export const INCOME_PRESETS = ["Výplata", "Pronájem", "Faktura", "Prodej", "Bonus", "Dárek", "Vrácení daně"];
+
+/** Měsíční ekvivalent pravidelného příjmu (jednorázový = 0). */
+export const incomeMonthly = (i: Pick<Income, "amount" | "period">) =>
+  i.period === "mesic" ? i.amount : i.period === "ctvrtleti" ? i.amount / 3 : i.period === "rok" ? i.amount / 12 : 0;
+
+export interface IncomeStats {
+  /** Pravidelné příjmy v měsíčním přepočtu. */
+  monthlyIncome: number;
+  /** Jednorázové příjmy v tomto kalendářním měsíci a roce. */
+  oneOffMonth: number;
+  oneOffYear: number;
+}
+
+export function computeIncomeStats(list: Income[], now = new Date()): IncomeStats {
+  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const year = String(now.getFullYear());
+  const oneOff = list.filter((i) => i.period === "jednou" && i.received_on);
+  return {
+    monthlyIncome: list.filter((i) => i.active && i.period !== "jednou").reduce((s, i) => s + incomeMonthly(i), 0),
+    oneOffMonth: oneOff.filter((i) => i.received_on!.startsWith(month)).reduce((s, i) => s + i.amount, 0),
+    oneOffYear: oneOff.filter((i) => i.received_on!.startsWith(year)).reduce((s, i) => s + i.amount, 0),
+  };
+}
+
 export const EXPENSE_PRESETS = ["Nájem", "Internet", "Elektřina", "Plyn", "Voda", "Telefon", "Pojištění", "Fond oprav", "Hypotéka", "Doprava"];
 
 export const PERIOD_NAMES: Record<Period, { adj: string; per: string }> = {
@@ -96,6 +139,7 @@ function makeList<T extends { id: string; created_at: string }>(table: string, f
 export const subscriptions = makeList<Subscription>("subscriptions", (r) => ({ ...r, price: num(r.price) }));
 export const debts = makeList<Debt>("debts", (r) => ({ ...r, amount: num(r.amount) }));
 export const savings = makeList<SavingsGoal>("savings_goals", (r) => ({ ...r, target: num(r.target), saved: num(r.saved) }));
+export const incomes = makeList<Income>("incomes", (r) => ({ ...r, amount: num(r.amount), due_day: r.due_day === null || r.due_day === undefined ? null : Number(r.due_day) }));
 export const expenses = makeList<Expense>("expenses", (r) => ({ ...r, amount: num(r.amount), due_day: r.due_day === null || r.due_day === undefined ? null : Number(r.due_day) }));
 
 const pad = (n: number) => String(n).padStart(2, "0");

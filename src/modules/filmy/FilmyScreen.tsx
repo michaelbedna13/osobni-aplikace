@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Sheet } from "../../components/Sheet";
 import { Icon } from "../../components/Icon";
@@ -10,8 +10,8 @@ import { MODULE_BY_KEY } from "../../lib/modules";
 import { useSettings } from "../../lib/settings";
 import { usePeople } from "../lide/data";
 import {
-  KIND_NAMES, STATUS_NAMES, alreadyHave, computeMediaStats, newMedia, useAddMedia, useDeleteMedia, useMedia, useUpdateMedia, withStatus,
-  type MediaItem, type Status,
+  KIND_NAMES, PLACE_HINT, STATUS_NAMES, alreadyHave, computeMediaStats, newMedia, noteCounts, useAddMedia, useAddNote, useDeleteMedia, useDeleteNote, useMedia,
+  useMediaNotes, useUpdateMedia, useUpdateNote, withStatus, type MediaItem, type MediaNote, type Status,
 } from "./data";
 import type { Kind } from "./search";
 import { confirmAction } from "../../components/Confirm";
@@ -37,6 +37,8 @@ function Stars({ value, onChange, size = 28 }: { value: number | null; onChange?
 export function FilmyScreen() {
   const { data: items = [], isLoading, error } = useMedia();
   const stats = useMemo(() => computeMediaStats(items), [items]);
+  const { data: notes = [] } = useMediaNotes();
+  const counts = useMemo(() => noteCounts(notes), [notes]);
   const { settings, update: updateSettings } = useSettings();
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<"chci" | "ted" | "hotovo">("chci");
@@ -116,8 +118,11 @@ export function FilmyScreen() {
                 <span className={`kind-tag kind-${m.kind}`}>{KIND_NAMES[m.kind].one}</span>
                 <span className="grow">
                   <b>{m.title}</b>
-                  {(m.creator || m.recommended_by || m.year) && (
-                    <span className="occasion-kind">{[m.creator, m.year, m.recommended_by ? `doporučil(a) ${m.recommended_by}` : null].filter(Boolean).join(" · ")}</span>
+                  {(m.creator || m.recommended_by || m.year || counts.get(m.id)) && (
+                    <span className="occasion-kind">{[
+                      m.creator, m.year, m.recommended_by ? `doporučil(a) ${m.recommended_by}` : null,
+                      counts.get(m.id) ? `${counts.get(m.id)} ${plural(counts.get(m.id)!, ["poznámka", "poznámky", "poznámek"])}` : null,
+                    ].filter(Boolean).join(" · ")}</span>
                   )}
                 </span>
                 {tab === "hotovo" && m.rating ? <Stars value={m.rating} size={14} /> : null}
@@ -128,7 +133,7 @@ export function FilmyScreen() {
       )}
 
       {sheet?.kind === "add" && <AddSheet items={items} onClose={() => setSheet(null)} onAdded={onAdded} />}
-      {detail && <DetailSheet item={detail} onClose={() => setSheet(null)} />}
+      {detail && <DetailSheet item={detail} notes={notes.filter((n) => n.media_id === detail.id)} onClose={() => setSheet(null)} />}
       {sheet?.kind === "goal" && <GoalSheet goal={goal} onClose={() => setSheet(null)} onSave={(g) => updateSettings({ reading_goal: g })} />}
       {toast.element}
     </div>
@@ -176,18 +181,17 @@ function AddSheet({ items, onClose, onAdded }: { items: MediaItem[]; onClose: ()
   );
 }
 
-function DetailSheet({ item, onClose }: { item: MediaItem; onClose: () => void }) {
+function DetailSheet({ item, notes, onClose }: { item: MediaItem; notes: MediaNote[]; onClose: () => void }) {
   const update = useUpdateMedia();
   const remove = useDeleteMedia();
   const { data: people = [] } = usePeople();
-  const [note, setNote] = useState(item.note ?? "");
   const [by, setBy] = useState(item.recommended_by ?? "");
   const names = KIND_NAMES[item.kind];
   const statuses: { id: Status; label: string }[] = [
     { id: "chci", label: `Chci ${names.verb}` }, { id: "ted", label: names.now }, { id: "hotovo", label: names.done }, { id: "vzdano", label: STATUS_NAMES.vzdano },
   ];
   const saveText = () => {
-    if (note !== (item.note ?? "") || by !== (item.recommended_by ?? "")) update.mutate({ ...item, note: note.trim() || null, recommended_by: by.trim() || null });
+    if (by !== (item.recommended_by ?? "")) update.mutate({ ...item, recommended_by: by.trim() || null });
   };
 
   return (
@@ -219,8 +223,7 @@ function DetailSheet({ item, onClose }: { item: MediaItem; onClose: () => void }
           {people.slice(0, 12).map((p) => <button key={p.id} type="button" className={`chip${by === p.name ? " on" : ""}`} onClick={() => setBy(by === p.name ? "" : p.name)}>{p.name}</button>)}
         </div>
       )}
-      <label htmlFor="media-note" className="field-label">Poznámka</label>
-      <textarea id="media-note" className="input" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} onBlur={saveText} />
+      <MediaNotes item={item} notes={notes} />
 
       <button className="btn dark tap wide" onClick={() => { saveText(); onClose(); }}>Hotovo</button>
       <button className="btn tap wide" onClick={async () => {
@@ -229,6 +232,71 @@ function DetailSheet({ item, onClose }: { item: MediaItem; onClose: () => void }
         onClose();
       }}>Smazat</button>
     </Sheet>
+  );
+}
+
+/** Deník poznámek k položce: nová nahoře, ťuknutím jde poznámku upravit nebo smazat. */
+function MediaNotes({ item, notes }: { item: MediaItem; notes: MediaNote[] }) {
+  const add = useAddNote();
+  const update = useUpdateNote();
+  const remove = useDeleteNote();
+  const [text, setText] = useState("");
+  const [place, setPlace] = useState("");
+  const [editing, setEditing] = useState<MediaNote | null>(null);
+
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const t = text.trim();
+    if (!t) return;
+    const p = place.trim() || null;
+    if (editing) update.mutate({ ...editing, text: t, place: p });
+    else add.mutate({ id: crypto.randomUUID(), media_id: item.id, text: t, place: p, created_at: new Date().toISOString() });
+    setText("");
+    setPlace("");
+    setEditing(null);
+  };
+  const edit = (n: MediaNote) => {
+    setEditing(n);
+    setText(n.text);
+    setPlace(n.place ?? "");
+  };
+  const cancel = () => { setEditing(null); setText(""); setPlace(""); };
+
+  return (
+    <section className="media-notes" aria-label="Poznámky">
+      <span className="field-label">Poznámky{notes.length ? ` · ${notes.length}` : ""}</span>
+      <form className="media-note-form" onSubmit={save}>
+        <label htmlFor="note-text" className="sr-only">{editing ? "Upravit poznámku" : "Nová poznámka"}</label>
+        <textarea id="note-text" className="input" rows={3} maxLength={5000} placeholder={item.kind === "kniha" ? "Myšlenka, citát, co tě zaujalo…" : "Co tě zaujalo, hláška, na co nezapomenout…"} value={text} onChange={(e) => setText(e.target.value)} />
+        <div className="media-note-row">
+          <label htmlFor="note-place" className="sr-only">Kde (nepovinné)</label>
+          <input id="note-place" className="input" maxLength={60} autoComplete="off" placeholder={`Kde: ${PLACE_HINT[item.kind]}`} value={place} onChange={(e) => setPlace(e.target.value)} />
+          <button className="btn dark tap" type="submit" disabled={!text.trim()}>{editing ? "Uložit" : "Přidat"}</button>
+        </div>
+        {editing && (
+          <div className="media-note-edit">
+            <button type="button" className="link" onClick={cancel}>Zrušit úpravu</button>
+            <button type="button" className="link danger" onClick={async () => {
+              if (!(await confirmAction("Smazat poznámku?"))) return;
+              remove.mutate(editing.id);
+              cancel();
+            }}>Smazat poznámku</button>
+          </div>
+        )}
+      </form>
+      {notes.length > 0 && (
+        <ul className="media-note-list">
+          {notes.map((n) => (
+            <li key={n.id}>
+              <button type="button" className={`media-note${editing?.id === n.id ? " editing" : ""}`} onClick={() => edit(n)} aria-label={`Upravit poznámku: ${n.text}`}>
+                <span className="small muted">{[formatDate(new Date(n.created_at), true), n.place].filter(Boolean).join(" · ")}</span>
+                <span className="media-note-text">{n.text}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

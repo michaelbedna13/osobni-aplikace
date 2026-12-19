@@ -12,14 +12,14 @@ import { useBeers } from "../piva/data";
 import { PaymentTimeline, SpendBars, type Payment, type SpendItem } from "./Charts";
 import { confirmAction } from "../../components/Confirm";
 import {
-  EXPENSE_PERIODS, EXPENSE_PRESETS, PERIOD_NAMES, balancesByPerson, computeFinanceStats, dayKey, daysUntil, debts, expenseMonthly, expenses, formatKc, monthly,
-  nextDue, nextRenewal, parseAmount, roundKc, savings, subscriptions,
-  type Debt, type Expense, type ExpensePeriod, type Period, type SavingsGoal, type Subscription,
+  EXPENSE_PERIODS, EXPENSE_PRESETS, INCOME_PERIODS, INCOME_PRESETS, PERIOD_NAMES, balancesByPerson, computeFinanceStats, computeIncomeStats, dayKey, daysUntil,
+  debts, expenseMonthly, expenses, formatKc, incomeMonthly, incomes, monthly, nextDue, nextRenewal, parseAmount, roundKc, savings, subscriptions,
+  type Debt, type Expense, type ExpensePeriod, type Income, type IncomePeriod, type Period, type SavingsGoal, type Subscription,
 } from "./data";
 
 const MODULE = MODULE_BY_KEY.finance;
-type Tab = "vydaje" | "predplatne" | "dluhy" | "sporeni";
-const TABS: Tab[] = ["vydaje", "predplatne", "dluhy", "sporeni"];
+type Tab = "vydaje" | "prijmy" | "predplatne" | "dluhy" | "sporeni";
+const TABS: Tab[] = ["vydaje", "prijmy", "predplatne", "dluhy", "sporeni"];
 const DNI: [string, string, string] = ["den", "dny", "dní"];
 const when = (days: number) => (days === 0 ? "dnes" : days === 1 ? "zítra" : `za ${days} ${plural(days, DNI)}`);
 
@@ -28,13 +28,15 @@ export function FinanceScreen() {
   const { data: ds = [] } = debts.useList();
   const { data: goals = [] } = savings.useList();
   const { data: exps = [] } = expenses.useList();
+  const { data: incs = [] } = incomes.useList();
+  const income = useMemo(() => computeIncomeStats(incs), [incs]);
   const { data: beers = [] } = useBeers();
   const { settings, update: updateSettings } = useSettings();
   const stats = useMemo(() => computeFinanceStats(subs, ds, goals, exps), [subs, ds, goals, exps]);
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>("vydaje");
   const [sheet, setSheet] = useState<
-    { kind: "exp"; item: Expense | null } | { kind: "sub"; item: Subscription | null } | { kind: "debt"; item: Debt | null } | { kind: "goal"; item: SavingsGoal | null } | { kind: "beer" } | null
+    { kind: "exp"; item: Expense | null } | { kind: "inc"; item: Income | null } | { kind: "sub"; item: Subscription | null } | { kind: "debt"; item: Debt | null } | { kind: "goal"; item: SavingsGoal | null } | { kind: "beer" } | null
   >(null);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export function FinanceScreen() {
   const upcoming = subs.filter((s) => s.active).map((s) => ({ s, next: nextRenewal(s.next_date, s.period) })).sort((a, b) => a.next.getTime() - b.next.getTime());
   const balances = balancesByPerson(ds);
   const addCurrent = () =>
-    setSheet(tab === "vydaje" ? { kind: "exp", item: null } : tab === "predplatne" ? { kind: "sub", item: null } : tab === "dluhy" ? { kind: "debt", item: null } : { kind: "goal", item: null });
+    setSheet(tab === "vydaje" ? { kind: "exp", item: null } : tab === "prijmy" ? { kind: "inc", item: null } : tab === "predplatne" ? { kind: "sub", item: null } : tab === "dluhy" ? { kind: "debt", item: null } : { kind: "goal", item: null });
   const activeExps = exps.filter((e) => e.active).sort((a, b) => expenseMonthly(b) - expenseMonthly(a));
   // grafy: všechno pravidelné v měsíčním přepočtu a platby, které padnou na tento měsíc
   const spend: SpendItem[] = [
@@ -73,7 +75,7 @@ export function FinanceScreen() {
           <span className="hero-num" aria-label={`${roundKc(stats.monthlyTotal)} měsíčně`}>{Math.round(stats.monthlyTotal).toLocaleString("cs-CZ")}<span className="unit">Kč</span></span>
         </div>
         <button className="btn-hero" onClick={addCurrent}>
-          <Icon name="i-plus" size={24} /> {tab === "vydaje" ? "Přidat výdaj" : tab === "predplatne" ? "Přidat předplatné" : tab === "dluhy" ? "Zapsat dluh" : "Nový spořicí cíl"}
+          <Icon name="i-plus" size={24} /> {tab === "vydaje" ? "Přidat výdaj" : tab === "prijmy" ? "Přidat příjem" : tab === "predplatne" ? "Přidat předplatné" : tab === "dluhy" ? "Zapsat dluh" : "Nový spořicí cíl"}
         </button>
       </div>
 
@@ -84,6 +86,25 @@ export function FinanceScreen() {
         <div><b>{Math.round(stats.iOwe).toLocaleString("cs-CZ")}<span className="unit">Kč</span></b><span>dlužím já</span></div>
         <div><b>{Math.round(stats.savedTotal).toLocaleString("cs-CZ")}<span className="unit">Kč</span></b><span>naspořeno</span></div>
       </div>
+
+      {incs.length > 0 && (
+        <section className="panel fin-balance">
+          <h3>Měsíční bilance</h3>
+          <ul className="ranking">
+            <li><span className="grow">Pravidelné příjmy</span><span className="money plus">+{roundKc(income.monthlyIncome)}</span></li>
+            <li><span className="grow">Výdaje a předplatné</span><span className="money out">−{roundKc(stats.monthlyTotal)}</span></li>
+            <li className="fin-balance-total">
+              <span className="grow">Zbývá</span>
+              <span className={`money ${income.monthlyIncome >= stats.monthlyTotal ? "plus" : "minus"}`}>
+                {income.monthlyIncome >= stats.monthlyTotal ? "+" : "−"}{roundKc(Math.abs(income.monthlyIncome - stats.monthlyTotal))}
+              </span>
+            </li>
+          </ul>
+          {income.oneOffYear > 0 && (
+            <p className="small muted">Jednorázově navíc: tento měsíc +{roundKc(income.oneOffMonth)}, letos +{roundKc(income.oneOffYear)}.</p>
+          )}
+        </section>
+      )}
 
       <button className="panel beer-panel" onClick={() => setSheet({ kind: "beer" })}>
         <Icon name="piva" size={32} />
@@ -106,7 +127,7 @@ export function FinanceScreen() {
         </section>
       )}
 
-      <Tabs label="Část" value={tab} onChange={setTab} items={[{ id: "vydaje", label: "Výdaje" }, { id: "predplatne", label: "Předplatné" }, { id: "dluhy", label: "Dluhy" }, { id: "sporeni", label: "Spoření" }]} />
+      <Tabs label="Část" value={tab} onChange={setTab} items={[{ id: "vydaje", label: "Výdaje" }, { id: "prijmy", label: "Příjmy" }, { id: "predplatne", label: "Předplatné" }, { id: "dluhy", label: "Dluhy" }, { id: "sporeni", label: "Spoření" }]} />
 
       {tab === "vydaje" && (
         <div className="tab-panel">
@@ -146,6 +167,8 @@ export function FinanceScreen() {
           )}
         </div>
       )}
+
+      {tab === "prijmy" && <IncomeTab list={incs} onOpen={(item) => setSheet({ kind: "inc", item })} />}
 
       {tab === "predplatne" && (
         <div className="tab-panel">
@@ -222,6 +245,7 @@ export function FinanceScreen() {
         </div>
       )}
 
+      {sheet?.kind === "inc" && <IncomeSheet item={sheet.item} onClose={() => setSheet(null)} />}
       {sheet?.kind === "exp" && <ExpenseSheet item={sheet.item} existing={exps.map((e) => e.name)} onClose={() => setSheet(null)} />}
       {sheet?.kind === "sub" && <SubSheet item={sheet.item} onClose={() => setSheet(null)} />}
       {sheet?.kind === "debt" && <DebtSheet item={sheet.item} onClose={() => setSheet(null)} />}
@@ -294,6 +318,139 @@ function ExpenseSheet({ item, existing, onClose }: { item: Expense | null; exist
       {item && (
         <>
           <button className="btn tap wide" onClick={() => { update.mutate({ ...item, active: !item.active }); onClose(); }}>{item.active ? "Už neplatím" : "Zase platím"}</button>
+          <button className="link" onClick={async () => { if (await confirmAction(`Smazat ${item.name}?`)) { remove.mutate(item.id); onClose(); } }}>Smazat</button>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+/** Příjmy: pravidelné (v měsíčním přepočtu), pod nimi jednorázové od nejnovějších. */
+function IncomeTab({ list, onOpen }: { list: Income[]; onOpen: (item: Income) => void }) {
+  const regular = list.filter((i) => i.period !== "jednou" && i.active).sort((a, b) => incomeMonthly(b) - incomeMonthly(a));
+  const oneOff = list.filter((i) => i.period === "jednou").sort((a, b) => (b.received_on ?? "").localeCompare(a.received_on ?? ""));
+  const stopped = list.filter((i) => i.period !== "jednou" && !i.active);
+  if (list.length === 0) {
+    return <div className="tab-panel"><p className="empty">Žádné příjmy. Zapiš výplatu nebo pronájem a nahoře uvidíš, kolik ti měsíčně zbývá.</p></div>;
+  }
+  return (
+    <div className="tab-panel">
+      {regular.length + stopped.length > 0 && (
+        <ul className="list">
+          {regular.map((i) => {
+            const due = i.period === "mesic" && i.due_day ? daysUntil(nextDue(i.due_day)) : null;
+            return (
+              <li key={i.id}>
+                <button className="list-btn" onClick={() => onOpen(i)}>
+                  <span className="grow">
+                    <b>{i.name}</b>
+                    <span className="occasion-kind">
+                      {[
+                        i.period !== "mesic" ? `${INCOME_PERIODS[i.period].toLowerCase()} ${formatKc(i.amount)}` : null,
+                        i.due_day && i.period === "mesic" ? `chodí ${i.due_day}. · ${when(due ?? 0)}` : null,
+                        i.note,
+                      ].filter(Boolean).join(" · ") || "měsíčně"}
+                    </span>
+                  </span>
+                  <span className="money plus">+{roundKc(incomeMonthly(i))}<small>/měs</small></span>
+                </button>
+              </li>
+            );
+          })}
+          {stopped.map((i) => (
+            <li key={i.id}>
+              <button className="list-btn inactive" onClick={() => onOpen(i)}>
+                <span className="grow"><b>{i.name}</b><span className="occasion-kind">už nechodí</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {oneOff.length > 0 && (
+        <>
+          <h3 className="fin-subhead">Jednorázové</h3>
+          <ul className="list">
+            {oneOff.map((i) => (
+              <li key={i.id}>
+                <button className="list-btn" onClick={() => onOpen(i)}>
+                  <span className="grow">
+                    <b>{i.name}</b>
+                    <span className="occasion-kind">{[i.received_on ? formatDate(new Date(`${i.received_on}T12:00:00`), true) : null, i.note].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className="money plus">+{formatKc(i.amount)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+function IncomeSheet({ item, onClose }: { item: Income | null; onClose: () => void }) {
+  const [name, setName] = useState(item?.name ?? "");
+  const [amount, setAmount] = useState(show(item?.amount));
+  const [period, setPeriod] = useState<IncomePeriod>(item?.period ?? "mesic");
+  const [dueDay, setDueDay] = useState(item?.due_day ? String(item.due_day) : "");
+  const [received, setReceived] = useState(item?.received_on ?? dayKey(new Date()));
+  const [note, setNote] = useState(item?.note ?? "");
+  const add = incomes.useAdd();
+  const update = incomes.useUpdate();
+  const remove = incomes.useRemove();
+  const a = parseAmount(amount);
+  const day = dueDay.trim() ? Number(dueDay) : null;
+  const dayOk = day === null || (Number.isInteger(day) && day >= 1 && day <= 31);
+  const dateOk = period !== "jednou" || /^\d{4}-\d{2}-\d{2}$/.test(received);
+  const valid = name.trim() && a !== null && dayOk && dateOk;
+
+  const save = () => {
+    const fields = {
+      name: name.trim(), amount: a!, period,
+      due_day: period === "mesic" ? day : null,
+      received_on: period === "jednou" ? received : null,
+      note: note.trim() || null,
+    };
+    if (item) update.mutate({ ...item, ...fields });
+    else add.mutate({ id: crypto.randomUUID(), active: true, created_at: new Date().toISOString(), ...fields });
+    onClose();
+  };
+
+  return (
+    <Sheet title={item ? item.name : "Nový příjem"} onClose={onClose}>
+      <label htmlFor="inc-name" className="field-label">Co</label>
+      <input id="inc-name" className="input" maxLength={100} placeholder="Výplata, pronájem, prodej…" value={name} onChange={(e) => setName(e.target.value)} />
+      {!item && (
+        <div className="chips">
+          {INCOME_PRESETS.map((p) => <button key={p} type="button" className={`chip${name === p ? " on" : ""}`} onClick={() => setName(p)}>{p}</button>)}
+        </div>
+      )}
+      <AmountField id="inc-amount" label="Kolik (Kč)" value={amount} onChange={setAmount} />
+      <span className="field-label">Jak často</span>
+      <div className="seg seg-wide seg-dense" role="group" aria-label="Perioda">
+        {(Object.keys(INCOME_PERIODS) as IncomePeriod[]).map((k) => <button key={k} type="button" className={`seg-btn${period === k ? " on" : ""}`} aria-pressed={period === k} onClick={() => setPeriod(k)}>{INCOME_PERIODS[k]}</button>)}
+      </div>
+      {period === "jednou" && (
+        <>
+          <label htmlFor="inc-date" className="field-label">Kdy přišel</label>
+          <input id="inc-date" className="input" type="date" value={received} onChange={(e) => setReceived(e.target.value)} />
+        </>
+      )}
+      {period === "mesic" && (
+        <>
+          <label htmlFor="inc-day" className="field-label">Den v měsíci, kdy chodí (nepovinné)</label>
+          <input id="inc-day" className="input" inputMode="numeric" maxLength={2} placeholder="např. 12" value={dueDay} onChange={(e) => setDueDay(e.target.value.replace(/\D/g, ""))} />
+          {!dayOk && <p className="error">Den v měsíci, 1 až 31.</p>}
+        </>
+      )}
+      <label htmlFor="inc-note" className="field-label">Poznámka</label>
+      <input id="inc-note" className="input" maxLength={500} placeholder="Od koho, za co…" value={note} onChange={(e) => setNote(e.target.value)} />
+      <button className="btn dark tap wide" disabled={!valid} onClick={save}>{item ? "Uložit" : "Přidat"}</button>
+      {item && (
+        <>
+          {item.period !== "jednou" && (
+            <button className="btn tap wide" onClick={() => { update.mutate({ ...item, active: !item.active }); onClose(); }}>{item.active ? "Už nechodí" : "Zase chodí"}</button>
+          )}
           <button className="link" onClick={async () => { if (await confirmAction(`Smazat ${item.name}?`)) { remove.mutate(item.id); onClose(); } }}>Smazat</button>
         </>
       )}

@@ -115,6 +115,13 @@ input, textarea { caret-color: var(--ink); }
   font-family: var(--font-ui); font-size: 16px;
 }
 .tabs button.on { background: var(--dark); color: var(--on-ink); }
+.tabs-dense button { font-size: 14px; padding: 0 6px; }
+.money.out { color: var(--slate); }
+.fin-balance .ranking { margin-top: 12px; }
+.fin-balance-total { border-top: var(--line); padding-top: 8px; }
+.fin-balance-total .grow { font-weight: 600; }
+.fin-balance .small { margin: 10px 0 0; }
+.fin-subhead { margin: 24px 0 0; }
 .tab-panel > :first-child { margin-top: 20px; }
 .muted { color: var(--slate); }
 .small { font-size: 14px; }
@@ -672,6 +679,7 @@ a.btn-hero { text-decoration: none; }
 .gt-players::-webkit-calendar-picker-indicator { display: none !important; }
 .seg-wide { display: flex; width: 100%; }
 .seg-wide .seg-btn { flex: 1; min-height: 44px; font-size: 16px; }
+.seg-wide.seg-dense .seg-btn { flex: auto; padding: 0 8px; font-size: 14px; }
 .mode-hint { margin-top: 6px; }
 .game-mode { font-family: var(--font-ui); font-size: 14px; color: var(--slate); text-align: right; max-width: 90px; line-height: 1.1; }
 .ch-teams { display: grid; gap: 12px; margin-top: 16px; }
@@ -910,6 +918,16 @@ a.btn-hero { text-decoration: none; }
 @keyframes just-added { 0%, 35% { background: color-mix(in srgb, var(--accent) 38%, transparent); } 100% { background: transparent; } }
 .media-head > div { display: grid; gap: 6px; }
 .status-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.media-note-form { display: grid; gap: 8px; }
+.media-note-row { display: flex; gap: 8px; }
+.media-note-row .input { flex: 1; min-width: 0; }
+.media-note-row .btn { flex: none; margin: 0; padding: 0 22px; }
+.media-note-edit { display: flex; justify-content: space-between; }
+.link.danger { color: var(--danger); }
+.media-note-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.media-note { display: grid; gap: 4px; width: 100%; min-height: 44px; text-align: left; padding: 12px 14px; border: 0; border-radius: var(--r-sm); background: color-mix(in srgb, var(--ink) 7%, transparent); color: inherit; font: inherit; }
+.media-note.editing { box-shadow: inset 0 0 0 2px var(--accent); }
+.media-note-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.4; }
 
 /* ---------- Wishlist ---------- */
 .wait-tag { display: inline-block; margin-top: 4px; padding: 1px 6px; font-size: 14px; background: var(--surface-2); color: var(--slate); }

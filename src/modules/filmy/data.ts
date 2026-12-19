@@ -102,3 +102,50 @@ export function computeMediaStats(list: MediaItem[], now = new Date()): MediaSta
 /** Už je v seznamu? (stejný zdroj a id, nebo stejný název a druh) */
 export const alreadyHave = (list: MediaItem[], f: { kind: Kind; title: string; source: string; source_id: string | null }) =>
   list.some((m) => (f.source_id && m.source === f.source && m.source_id === f.source_id) || (m.kind === f.kind && m.title.toLowerCase() === f.title.toLowerCase()));
+
+// ---------- deník poznámek ----------
+
+export interface MediaNote {
+  id: string;
+  media_id: string;
+  text: string;
+  /** Kde v knize / seriálu / filmu: „str. 120“, „S2E5“, „1:20:00“. */
+  place: string | null;
+  created_at: string;
+}
+
+const notesStore = createStore<MediaNote>("media_notes", "created_at");
+const NOTES_KEY = ["media_notes"];
+
+export const useMediaNotes = () =>
+  useQuery({ queryKey: NOTES_KEY, queryFn: async () => (await notesStore.list("1970-01-01T00:00:00.000Z")).sort((a, b) => b.created_at.localeCompare(a.created_at)) });
+
+function useNoteMutation<V>(fn: (vars: V) => Promise<void>, apply: (list: MediaNote[], vars: V) => MediaNote[]) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onMutate: async (vars: V) => {
+      await queryClient.cancelQueries({ queryKey: NOTES_KEY });
+      const previous = queryClient.getQueryData<MediaNote[]>(NOTES_KEY);
+      queryClient.setQueryData<MediaNote[]>(NOTES_KEY, (list = []) => apply(list, vars).sort((a, b) => b.created_at.localeCompare(a.created_at)));
+      return { previous };
+    },
+    onError: (_e, _v, context) => queryClient.setQueryData(NOTES_KEY, context?.previous),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: NOTES_KEY }),
+  });
+}
+
+export const useAddNote = () => useNoteMutation<MediaNote>((n) => notesStore.insert(n), (list, n) => [...list, n]);
+export const useUpdateNote = () =>
+  useNoteMutation<MediaNote>((n) => notesStore.update(n.id, { text: n.text, place: n.place }), (list, n) => list.map((x) => (x.id === n.id ? n : x)));
+export const useDeleteNote = () => useNoteMutation<string>((id) => notesStore.remove(id), (list, id) => list.filter((n) => n.id !== id));
+
+/** Počet poznámek ke každé položce. */
+export function noteCounts(notes: MediaNote[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const n of notes) counts.set(n.media_id, (counts.get(n.media_id) ?? 0) + 1);
+  return counts;
+}
+
+/** Nápověda, kam v díle poznámka patří. */
+export const PLACE_HINT: Record<Kind, string> = { kniha: "str. 120", serial: "S2E5", film: "1:20:00" };

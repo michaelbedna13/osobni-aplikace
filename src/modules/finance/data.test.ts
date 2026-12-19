@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balancesByPerson, computeFinanceStats, daysUntil, expenseMonthly, monthly, nextDue, nextRenewal, parseAmount, type Debt, type Expense, type Subscription } from "./data";
+import { balancesByPerson, computeFinanceStats, computeIncomeStats, daysUntil, expenseMonthly, incomeMonthly, monthly, nextDue, nextRenewal, parseAmount, type Debt, type Expense, type Income, type Subscription } from "./data";
 
 const sub = (f: Partial<Subscription>): Subscription => ({ id: "s", name: "X", price: 100, period: "mesic", next_date: "2026-10-05", note: null, active: true, created_at: "", ...f });
 const debt = (f: Partial<Debt>): Debt => ({ id: "d", person: "Míša", amount: 100, direction: "mi", note: null, settled_at: null, created_at: "", ...f });
@@ -58,5 +58,26 @@ describe("výdaje", () => {
     expect(s.monthlyExpenses).toBe(15300);
     expect(s.monthlyTotal).toBe(15600);
     expect(s.yearlyTotal).toBe(187200);
+  });
+});
+
+describe("příjmy", () => {
+  const inc = (p: Partial<Income>): Income => ({ id: "x", name: "Výplata", amount: 30000, period: "mesic", due_day: null, received_on: null, note: null, active: true, created_at: "2026-01-01T00:00:00Z", ...p });
+
+  it("pravidelné v měsíčním přepočtu, jednorázové zvlášť za měsíc a rok", () => {
+    const now = new Date(2026, 11, 19);
+    const stats = computeIncomeStats([
+      inc({}),
+      inc({ id: "r", amount: 12000, period: "rok" }),
+      inc({ id: "q", amount: 3000, period: "ctvrtleti" }),
+      inc({ id: "off", amount: 999, active: false }),
+      inc({ id: "a", amount: 2000, period: "jednou", received_on: "2026-12-05" }),
+      inc({ id: "b", amount: 500, period: "jednou", received_on: "2026-03-01" }),
+      inc({ id: "c", amount: 700, period: "jednou", received_on: "2025-12-24" }),
+    ], now);
+    expect(stats.monthlyIncome).toBe(30000 + 1000 + 1000);
+    expect(stats.oneOffMonth).toBe(2000);
+    expect(stats.oneOffYear).toBe(2500);
+    expect(incomeMonthly({ amount: 2000, period: "jednou" })).toBe(0);
   });
 });
