@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createStore } from "../../lib/db";
 import { startOfDay, startOfMonth } from "../../lib/dates";
+import { supabase } from "../../lib/supabase";
 
 export interface Quote {
   id: string;
@@ -9,6 +10,8 @@ export interface Quote {
   context: string | null;
   said_at: string;
   starred: boolean;
+  /** Kdo hlášku zapsal (u sdíleného Hláškomatu může být jiný člen kruhu). */
+  user_id?: string;
 }
 
 export const store = createStore<Quote>("quotes", "said_at");
@@ -36,7 +39,40 @@ function useQuoteMutation<V>(fn: (vars: V) => Promise<void>, apply: (quotes: Quo
 
 export const useAddQuote = () => useQuoteMutation<Quote>((q) => store.insert(q), (quotes, q) => [...quotes, q]);
 export const useUpdateQuote = () =>
-  useQuoteMutation<Quote>(({ id, ...patch }) => store.update(id, patch), (quotes, q) => quotes.map((x) => (x.id === q.id ? q : x)));
+  useQuoteMutation<Quote>((q) => {
+    // autor záznamu se při úpravě nemění, ani když hlášku upravuje druhý člen kruhu
+    const patch: Partial<Quote> = { text: q.text, author: q.author, context: q.context, said_at: q.said_at, starred: q.starred };
+    return store.update(q.id, patch);
+  }, (quotes, q) => quotes.map((x) => (x.id === q.id ? { ...q, user_id: x.user_id } : x)));
+
+export interface QuoteCircle {
+  me: string | null;
+  /** user_id → jméno členů sdíleného Hláškomatu (prázdné = Hláškomat je jen tvůj) */
+  names: Record<string, string>;
+}
+
+/** Členové sdíleného Hláškomatu (tabulka quote_circle; spravuje se v SQL, viz docs/NASTAVENI.md). */
+export function useQuoteCircle() {
+  return useQuery({
+    queryKey: ["quote_circle"],
+    enabled: !!supabase,
+    staleTime: 60 * 60_000,
+    queryFn: async (): Promise<QuoteCircle> => {
+      const { data: { session } } = await supabase!.auth.getSession();
+      const { data, error } = await supabase!.from("quote_circle").select("user_id, name");
+      if (error) throw error;
+      return { me: session?.user.id ?? null, names: Object.fromEntries((data ?? []).map((r) => [r.user_id as string, r.name as string])) };
+    },
+  });
+}
+
+/** Jméno člena kruhu, který hlášku zapsal, když to nejsi ty. */
+export function addedBy(q: Quote, circle: QuoteCircle | undefined): string | null {
+  if (!circle || !q.user_id || q.user_id === circle.me) return null;
+  return circle.names[q.user_id] ?? null;
+}
+
+export const isShared = (circle: QuoteCircle | undefined) => !!circle?.me && circle.me in circle.names && Object.keys(circle.names).length > 1;
 export const useDeleteQuote = () => useQuoteMutation<string>((id) => store.remove(id), (quotes, id) => quotes.filter((q) => q.id !== id));
 
 /** Hláška dne: každý den jiná, ale během dne stejná. */

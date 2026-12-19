@@ -94,6 +94,16 @@ Každý účet má svoje data, ostatní je nevidí (Row Level Security u všech 
 3. Doporučené: Authentication → Sign In / Providers → vypnout **Allow new users to sign up** (účty jen přes Add user)
    a zapnout ochranu proti uniklým heslům.
 
+**Sdílený Hláškomat:** členové tabulky `quote_circle` vidí, přidávají, upravují a mažou hlášky všech členů
+(u cizí hlášky appka ukáže „přidal …“); ostatní účty mají Hláškomat jen svůj. Člena přidá jen správce (SQL Editor),
+`name` je jméno, které se ukazuje u hlášek:
+
+```sql
+insert into public.quote_circle (user_id, name)
+select id, 'Jméno' from auth.users where email = 'e-mail@příklad.cz';
+-- odebrání: delete from public.quote_circle where user_id = (select id from auth.users where email = '…');
+```
+
 **Soukromý modul untrois** (a upozornění Pátek 13.) vidí jen účet s příznakem `untrois` v `app_metadata`
 (uživatel si ho z appky nezmění). Nový účet ho nemá, takže modul neuvidí. Přidání přístupu (SQL Editor):
 

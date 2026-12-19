@@ -11,7 +11,8 @@ import { formatDate, plural } from "../../lib/format";
 import { MODULE_BY_KEY } from "../../lib/modules";
 import { confirmAction } from "../../components/Confirm";
 import {
-  authorRanking, matches, suggestions, useAddQuote, useDeleteQuote, useQuotes, useUpdateQuote, type Quote,
+  addedBy, authorRanking, isShared, matches, suggestions, useAddQuote, useDeleteQuote, useQuoteCircle, useQuotes, useUpdateQuote, type Quote,
+  type QuoteCircle,
 } from "./data";
 
 const MODULE = MODULE_BY_KEY.hlaskomat;
@@ -21,6 +22,7 @@ type Filter = { kind: "all" } | { kind: "starred" } | { kind: "author"; author: 
 
 export function HlaskomatScreen() {
   const { data: quotes = [], isLoading, error } = useQuotes();
+  const { data: circle } = useQuoteCircle();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>({ kind: "all" });
@@ -58,7 +60,7 @@ export function HlaskomatScreen() {
         <span key={jump} className={`icon-slot ${jump ? "anim-jump" : ""}`}><Icon name="hlaskomat" size={96} /></span>
         <Burst trigger={jump} />
         <span className="hero-num">{quotes.length}</span>
-        <span className="hero-cap">{plural(quotes.length, HLASEK)} v archivu</span>
+        <span className="hero-cap">{plural(quotes.length, HLASEK)} {isShared(circle) ? "ve společném archivu" : "v archivu"}</span>
       </div>
 
       <button className="btn-hero" onClick={() => setEditing("new")}>
@@ -112,6 +114,7 @@ export function HlaskomatScreen() {
                 <p className="quote-meta">
                   {q.author && <b>{q.author}</b>}
                   <span>{[q.context, formatDate(new Date(q.said_at), true)].filter(Boolean).join(", ")}</span>
+                  {addedBy(q, circle) && <span className="quote-by">přidal {addedBy(q, circle)}</span>}
                 </p>
               </button>
               <button
@@ -159,6 +162,7 @@ export function HlaskomatScreen() {
         <QuoteModal
           quote={editing === "new" ? null : editing}
           quotes={quotes}
+          circle={circle}
           onClose={closeSheet}
           onSaved={(text, isNew) => { toast.show(text); if (isNew) setJump((j) => j + 1); }}
         />
@@ -176,7 +180,7 @@ function FilterChip({ on, onClick, children }: { on: boolean; onClick: () => voi
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const today = () => localDay(new Date());
 
-function QuoteModal({ quote, quotes, onClose, onSaved }: { quote: Quote | null; quotes: Quote[]; onClose: () => void; onSaved: (text: string, isNew: boolean) => void }) {
+function QuoteModal({ quote, quotes, circle, onClose, onSaved }: { quote: Quote | null; quotes: Quote[]; circle?: QuoteCircle; onClose: () => void; onSaved: (text: string, isNew: boolean) => void }) {
   const [mode, setMode] = useState<"view" | "edit">(quote ? "view" : "edit");
   const [text, setText] = useState(quote?.text ?? "");
   const [author, setAuthor] = useState(quote?.author ?? "");
@@ -203,6 +207,7 @@ function QuoteModal({ quote, quotes, onClose, onSaved }: { quote: Quote | null; 
       context: context.trim() || null,
       said_at: saidAt,
       starred: quote?.starred ?? false,
+      user_id: quote?.user_id,
     };
     if (quote) update.mutate(next);
     else add.mutate(next);
@@ -236,6 +241,7 @@ function QuoteModal({ quote, quotes, onClose, onSaved }: { quote: Quote | null; 
             <div className="modal-meta">
               {quote.author && <b>{quote.author}</b>}
               {quote.context && <span>{quote.context}</span>}
+              {addedBy(quote, circle) && <span>přidal {addedBy(quote, circle)}</span>}
             </div>
           </div>
           <div className="modal-actions">
